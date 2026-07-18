@@ -1,0 +1,54 @@
+[
+  {
+    "id": "p-101",
+    "name": "ASUS ROG Strix B650E-F Gaming WiFi",
+    "category": "AMD B650E",
+    "sku": "AS-B650EF",
+    "price": 9990,
+    "stock": 12,
+    "stock_text": "12 in stock",
+    "location_count": 3,
+    "location_text": "3 stores",
+    "badge_status": "Active",
+    "image_url": "https://raw.githubusercontent.com/Kmaichoun/I/main/assets/images/products/asus-rog-strix-b650e-f.png"
+  },
+  {
+    "id": "p-102",
+    "name": "MSI MAG B650 Tomahawk WiFi",
+    "category": "AMD B650",
+    "sku": "MS-B650-TH",
+    "price": 7490,
+    "stock": 8,
+    "stock_text": "8 in stock",
+    "location_count": 4,
+    "location_text": "4 stores",
+    "badge_status": "Active",
+    "image_url": "https://raw.githubusercontent.com/Kmaichoun/I/main/assets/images/products/msi-mag-b650-tomahawk.png"
+  },
+  {
+    "id": "p-103",
+    "name": "MSI MAG B650M Mortar WiFi",
+    "category": "AMD B650",
+    "sku": "MS-B650M-MT",
+    "price": 6990,
+    "stock": 16,
+    "stock_text": "16 in stock",
+    "location_count": 3,
+    "location_text": "3 stores",
+    "badge_status": "Active",
+    "image_url": "https://raw.githubusercontent.com/Kmaichoun/I/main/assets/images/products/msi-mag-b650m-mortar.png"
+  },
+  {
+    "id": "p-104",
+    "name": "ASRock B650M Pro RS WiFi",
+    "category": "AMD B650",
+    "sku": "AR-B650M-RS",
+    "price": 5390,
+    "stock": 5,
+    "stock_text": "5 in stock",
+    "location_count": 1,
+    "location_text": "1 store",
+    "badge_status": "Low in stock",
+    "image_url": "https://raw.githubusercontent.com/Kmaichoun/I/main/assets/images/products/asrock-b650m-pro-rs.png"
+  }
+]
