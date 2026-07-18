@@ -1,45 +1,46 @@
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CategoriesView } from '@/components/categories-view';
 import { BottomNavigation } from '@/components/bottom-navigation';
 import { DashboardView } from '@/components/dashboard-view';
-import { FinanceView } from '@/components/finance-view';
+import { ProductForm } from '@/components/product-form';
 import { ProductList } from '@/components/product-list';
-import { StoresView } from '@/components/stores-view';
 import { TopNavigation } from '@/components/top-navigation';
 import { Palette } from '@/constants/theme';
 import { useInventory } from '@/hooks/use-inventory';
 import type { AppSection } from '@/types/inventory';
 
 const sectionTitles: Record<AppSection, string> = {
-  home: 'Dashboard',
-  products: 'Products',
-  stores: 'Stores',
-  finance: 'Finance',
+  home: 'Inventory',
+  add: 'Add mainboard',
+  products: 'Mainboards',
+  categories: 'Categories',
 };
 
 export function InventoryScreen() {
   const window = useWindowDimensions();
-  const isWeb = Platform.OS === 'web';
+  const isWeb = process.env.EXPO_OS === 'web';
+  const showDeviceFrame = isWeb && window.width >= 520;
   const inventory = useInventory();
 
-  const webFrameSize = isWeb
+  const webFrameSize = showDeviceFrame
     ? {
-        width: Math.min(Math.max(window.width - 24, 320), 410),
-        height: Math.min(Math.max(window.height - 32, 560), 820),
+        width: Math.min(Math.max(window.width - 24, 320), 430),
+        height: Math.min(Math.max(window.height - 32, 580), 860),
       }
     : undefined;
 
   return (
     <SafeAreaView
-      style={[styles.safeArea, isWeb && styles.webSafeArea]}
+      style={[styles.safeArea, showDeviceFrame && styles.webSafeArea]}
       edges={['top', 'bottom']}>
       <View
         style={[
           styles.deviceFrame,
-          isWeb ? [styles.webDeviceFrame, webFrameSize] : styles.nativeDeviceFrame,
+          showDeviceFrame ? [styles.webDeviceFrame, webFrameSize] : styles.nativeDeviceFrame,
         ]}>
-        {isWeb && (
+        {showDeviceFrame && (
           <>
             <View style={[styles.hardwareButton, styles.leftButtonTop]} />
             <View style={[styles.hardwareButton, styles.leftButtonBottom]} />
@@ -47,7 +48,7 @@ export function InventoryScreen() {
           </>
         )}
 
-        <View style={[styles.appShell, isWeb && styles.webAppShell]}>
+        <View style={[styles.appShell, showDeviceFrame && styles.webAppShell]}>
           <TopNavigation
             title={sectionTitles[inventory.activeSection]}
             menuOpen={inventory.menuOpen}
@@ -59,7 +60,7 @@ export function InventoryScreen() {
             {inventory.menuOpen && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Close navigation menu"
+                accessibilityLabel="Dismiss navigation menu"
                 onPress={inventory.closeMenu}
                 style={styles.menuBackdrop}
               />
@@ -71,16 +72,31 @@ export function InventoryScreen() {
                 totalProducts={inventory.products.length}
                 query={inventory.query}
                 lowStockOnly={inventory.lowStockOnly}
+                catalogError={inventory.catalogError}
+                catalogMode={inventory.catalogMode}
+                isLoading={inventory.isLoading}
+                lastUpdatedAt={inventory.lastUpdatedAt}
                 onChangeQuery={inventory.setQuery}
                 onToggleLowStock={inventory.toggleLowStock}
-                onAddProduct={inventory.addSampleProduct}
+                onAddProduct={() => inventory.selectSection('add')}
+                onRefresh={inventory.refreshProducts}
               />
             )}
             {inventory.activeSection === 'home' && (
-              <DashboardView onViewProducts={() => inventory.selectSection('products')} />
+              <DashboardView
+                products={inventory.products}
+                onViewProducts={() => inventory.selectSection('products')}
+              />
             )}
-            {inventory.activeSection === 'stores' && <StoresView />}
-            {inventory.activeSection === 'finance' && <FinanceView />}
+            {inventory.activeSection === 'add' && (
+              <ProductForm
+                onCancel={() => inventory.selectSection('products')}
+                onSubmit={inventory.addProduct}
+              />
+            )}
+            {inventory.activeSection === 'categories' && (
+              <CategoriesView products={inventory.products} />
+            )}
           </View>
 
           <BottomNavigation active={inventory.activeSection} onChange={inventory.selectSection} />
@@ -98,7 +114,7 @@ const styles = StyleSheet.create({
   webSafeArea: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E8E8E8',
+    backgroundColor: '#E2E7ED',
   },
   deviceFrame: {
     width: '100%',
@@ -110,13 +126,10 @@ const styles = StyleSheet.create({
   webDeviceFrame: {
     padding: 10,
     borderWidth: 2,
-    borderColor: '#CACACA',
+    borderColor: '#B9C1CC',
     borderRadius: 38,
-    backgroundColor: '#DCDCDC',
-    shadowColor: '#000000',
-    shadowOpacity: 0.14,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
+    backgroundColor: '#CDD3DC',
+    boxShadow: '0 8px 8px rgba(7, 9, 14, 0.18)',
   },
   hardwareButton: {
     position: 'absolute',

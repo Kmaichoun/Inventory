@@ -10,9 +10,9 @@ type BottomNavigationProps = {
 
 const items: { key: AppSection; label: string; icon: string }[] = [
   { key: 'home', label: 'Home', icon: '⌂' },
-  { key: 'products', label: 'Products', icon: '□' },
-  { key: 'stores', label: 'Stores', icon: '◇' },
-  { key: 'finance', label: 'Finance', icon: '▥' },
+  { key: 'add', label: 'Add', icon: '+' },
+  { key: 'products', label: 'Products', icon: '▣' },
+  { key: 'categories', label: 'Categories', icon: '◫' },
 ];
 
 export function BottomNavigation({ active, onChange }: BottomNavigationProps) {
@@ -46,10 +46,10 @@ export function BottomNavigation({ active, onChange }: BottomNavigationProps) {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    minHeight: 72,
+    minHeight: 76,
     borderTopWidth: 1,
     borderTopColor: Palette.border,
-    backgroundColor: Palette.inkRaised,
+    backgroundColor: Palette.ink,
     paddingHorizontal: Spacing.sm,
     paddingTop: Spacing.sm,
   },
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.sm,
   },
   itemSelected: {
-    backgroundColor: Palette.surfacePressed,
+    backgroundColor: Palette.surfaceRaised,
   },
   itemPressed: {
     opacity: 0.72,
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   textSelected: {
-    color: Palette.goldBright,
+    color: Palette.accent,
   },
   indicator: {
     width: 18,
@@ -88,7 +88,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   indicatorSelected: {
-    backgroundColor: Palette.gold,
+    backgroundColor: Palette.accent,
   },
 });
-

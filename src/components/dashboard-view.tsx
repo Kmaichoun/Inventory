@@ -1,52 +1,68 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Palette, Radius, Spacing } from '@/constants/theme';
-import { initialProducts } from '@/data/inventory';
+import type { Product } from '@/types/inventory';
 
 type DashboardViewProps = {
+  products: Product[];
   onViewProducts: () => void;
 };
 
-export function DashboardView({ onViewProducts }: DashboardViewProps) {
-  const totalStock = initialProducts.reduce((sum, product) => sum + product.stock, 0);
-  const inventoryValue = initialProducts.reduce(
+export function DashboardView({ products, onViewProducts }: DashboardViewProps) {
+  const totalStock = products.reduce((sum, product) => sum + product.stock, 0);
+  const inventoryValue = products.reduce(
     (sum, product) => sum + product.price * product.stock,
     0,
   );
+  const lowStockCount = products.filter(
+    (product) => product.badge_status === 'Low in stock',
+  ).length;
+  const storeCount = Math.max(0, ...products.map((product) => product.location_count));
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-      <Text style={styles.eyebrow}>TODAY'S OVERVIEW</Text>
-      <Text style={styles.pageTitle}>Good morning, Kritsana</Text>
-      <Text style={styles.pageSubtitle}>Your inventory is healthy. Two products need attention.</Text>
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.scrollContent}>
+      <View style={styles.signalRow}>
+        <View style={styles.signalDot} />
+        <Text style={styles.signalText}>Inventory signal</Text>
+      </View>
+      <Text selectable style={styles.pageTitle}>Everything in range.</Text>
+      <Text style={styles.pageSubtitle}>
+        A focused snapshot of motherboard stock across your active stores.
+      </Text>
 
-      <View style={styles.featureMetric}>
-        <Text style={styles.metricLabel}>TOTAL INVENTORY VALUE</Text>
-        <Text style={styles.metricValue}>฿{inventoryValue.toLocaleString('en-US')}</Text>
-        <Text style={styles.metricDelta}>↑ 8.4% from last month</Text>
+      <View style={styles.healthPanel}>
+        <View style={styles.healthCopy}>
+          <Text style={styles.healthTitle}>
+            {lowStockCount === 0
+              ? 'Catalog is healthy'
+              : `${lowStockCount} ${lowStockCount === 1 ? 'item needs' : 'items need'} attention`}
+          </Text>
+          <Text style={styles.healthText}>
+            {totalStock} units are available across up to {storeCount} stores.
+          </Text>
+        </View>
+        <View style={styles.healthBadge}>
+          <Text style={styles.healthBadgeText}>{lowStockCount === 0 ? '100%' : 'CHECK'}</Text>
+        </View>
       </View>
 
-      <View style={styles.statRow}>
-        <View style={styles.statBlock}>
-          <Text style={styles.statValue}>{initialProducts.length}</Text>
-          <Text style={styles.statLabel}>Products</Text>
-        </View>
-        <View style={styles.statDivider} />
-        <View style={styles.statBlock}>
-          <Text style={styles.statValue}>{totalStock}</Text>
-          <Text style={styles.statLabel}>Units in stock</Text>
-        </View>
-        <View style={styles.statDivider} />
-        <View style={styles.statBlock}>
-          <Text style={styles.statValue}>2</Text>
-          <Text style={styles.statLabel}>Low stock</Text>
-        </View>
+      <View style={styles.summaryList}>
+        <SummaryRow label="Active products" value={String(products.length)} tone="accent" />
+        <SummaryRow label="Units in stock" value={totalStock.toLocaleString('en-US')} />
+        <SummaryRow
+          label="Catalog value"
+          value={`฿${inventoryValue.toLocaleString('en-US')}`}
+        />
+        <SummaryRow label="Low stock" value={String(lowStockCount)} tone="warning" />
       </View>
 
       <View style={styles.actionPanel}>
         <View style={styles.actionCopy}>
-          <Text style={styles.actionTitle}>Review your products</Text>
-          <Text style={styles.actionText}>Check quantities, prices and product status.</Text>
+          <Text style={styles.actionTitle}>Open the live catalog</Text>
+          <Text style={styles.actionText}>Search products, inspect store coverage and filter stock risk.</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -59,118 +75,155 @@ export function DashboardView({ onViewProducts }: DashboardViewProps) {
   );
 }
 
+type SummaryRowProps = {
+  label: string;
+  value: string;
+  tone?: 'default' | 'accent' | 'warning';
+};
+
+function SummaryRow({ label, value, tone = 'default' }: SummaryRowProps) {
+  return (
+    <View style={styles.summaryRow}>
+      <Text style={styles.summaryLabel}>{label}</Text>
+      <Text
+        selectable
+        style={[
+          styles.summaryValue,
+          tone === 'accent' && styles.summaryValueAccent,
+          tone === 'warning' && styles.summaryValueWarning,
+        ]}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   scrollContent: {
+    gap: Spacing.lg,
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
+    paddingTop: Spacing.lg,
     paddingBottom: Spacing.xxl,
   },
-  eyebrow: {
-    color: Palette.gold,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.6,
-    marginBottom: Spacing.xs,
+  signalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  signalDot: {
+    width: 8,
+    height: 8,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.accent,
+  },
+  signalText: {
+    color: Palette.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
   },
   pageTitle: {
     color: Palette.text,
     fontSize: 29,
     lineHeight: 34,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontWeight: '900',
+    letterSpacing: -0.7,
   },
   pageSubtitle: {
     color: Palette.textMuted,
     fontSize: 14,
     lineHeight: 21,
-    marginTop: Spacing.xs,
   },
-  featureMetric: {
-    marginTop: Spacing.xl,
-    paddingVertical: Spacing.xl,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: Palette.goldMuted,
-  },
-  metricLabel: {
-    color: Palette.textMuted,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.3,
-  },
-  metricValue: {
-    color: Palette.text,
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: '800',
-    letterSpacing: -0.8,
-    marginTop: Spacing.sm,
-  },
-  metricDelta: {
-    color: Palette.success,
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: Spacing.sm,
-  },
-  statRow: {
+  healthPanel: {
+    minHeight: 112,
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: Spacing.xl,
-    paddingVertical: Spacing.lg,
+    gap: Spacing.lg,
     borderRadius: Radius.md,
-    backgroundColor: Palette.surface,
+    backgroundColor: Palette.accent,
+    padding: Spacing.lg,
   },
-  statBlock: {
+  healthCopy: {
     flex: 1,
+  },
+  healthTitle: {
+    color: Palette.ink,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+  healthText: {
+    color: '#26310D',
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: '600',
+    paddingTop: Spacing.xs,
+  },
+  healthBadge: {
+    minWidth: 62,
+    minHeight: 44,
     alignItems: 'center',
-    paddingHorizontal: Spacing.sm,
+    justifyContent: 'center',
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.ink,
   },
-  statValue: {
-    color: Palette.goldBright,
-    fontSize: 21,
-    fontWeight: '800',
+  healthBadgeText: {
+    color: Palette.accent,
+    fontSize: 12,
+    fontWeight: '900',
   },
-  statLabel: {
-    color: Palette.textMuted,
-    fontSize: 10,
-    textAlign: 'center',
-    marginTop: Spacing.xs,
+  summaryList: {
+    borderTopWidth: 1,
+    borderTopColor: Palette.border,
   },
-  statDivider: {
-    width: 1,
-    height: 38,
-    backgroundColor: Palette.border,
-  },
-  actionPanel: {
+  summaryRow: {
+    minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.md,
-    marginTop: Spacing.xl,
-    paddingTop: Spacing.xl,
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.border,
+  },
+  summaryLabel: {
+    color: Palette.textMuted,
+    fontSize: 13,
+  },
+  summaryValue: {
+    color: Palette.text,
+    fontSize: 14,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  summaryValueAccent: {
+    color: Palette.accent,
+  },
+  summaryValueWarning: {
+    color: Palette.warning,
+  },
+  actionPanel: {
+    gap: Spacing.lg,
+    borderRadius: Radius.md,
+    backgroundColor: Palette.surface,
+    padding: Spacing.lg,
   },
   actionCopy: {
-    flex: 1,
+    gap: Spacing.xs,
   },
   actionTitle: {
     color: Palette.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   actionText: {
     color: Palette.textMuted,
     fontSize: 12,
     lineHeight: 18,
-    marginTop: Spacing.xs,
   },
   primaryButton: {
-    minHeight: 44,
+    minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.sm,
-    backgroundColor: Palette.gold,
+    backgroundColor: Palette.violet,
     paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
   },
   primaryButtonText: {
     color: Palette.ink,
@@ -178,6 +231,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   buttonPressed: {
-    opacity: 0.7,
+    opacity: 0.72,
   },
 });

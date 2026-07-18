@@ -1,15 +1,21 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Palette, Radius, Spacing } from '@/constants/theme';
+import type { CatalogMode } from '@/types/inventory';
 
 type ProductHeaderProps = {
   totalProducts: number;
   shownProducts: number;
   query: string;
   lowStockOnly: boolean;
+  catalogError: string | null;
+  catalogMode: CatalogMode;
+  isLoading: boolean;
+  lastUpdatedAt: Date | null;
   onChangeQuery: (value: string) => void;
   onToggleLowStock: () => void;
   onAddProduct: () => void;
+  onRefresh: () => void;
 };
 
 export function ProductHeader({
@@ -17,42 +23,92 @@ export function ProductHeader({
   shownProducts,
   query,
   lowStockOnly,
+  catalogError,
+  catalogMode,
+  isLoading,
+  lastUpdatedAt,
   onChangeQuery,
   onToggleLowStock,
   onAddProduct,
+  onRefresh,
 }: ProductHeaderProps) {
+  const updatedTime = lastUpdatedAt?.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
   return (
     <View style={styles.listHeader}>
+      <View style={styles.signalRow}>
+        <View style={styles.signalDot} />
+        <Text style={styles.signalText}>Motherboard control</Text>
+      </View>
+
       <View style={styles.pageIntro}>
-        <View>
-          <Text style={styles.eyebrow}>INVENTORY CONTROL</Text>
-          <Text style={styles.pageTitle}>All products</Text>
-          <Text style={styles.pageSubtitle}>{totalProducts} items across your inventory</Text>
+        <View style={styles.titleCopy}>
+          <Text selectable style={styles.pageTitle}>Mainboard inventory</Text>
+          <Text style={styles.pageSubtitle}>Find stock, stores and product health in one view.</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Add a sample product"
+          accessibilityLabel="Open add product form"
           onPress={onAddProduct}
           style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}>
-          <Text style={styles.primaryButtonText}>＋ Add</Text>
+          <Text style={styles.primaryButtonText}>+ Add</Text>
         </Pressable>
+      </View>
+
+      <View
+        accessibilityLiveRegion="polite"
+        style={[
+          styles.sourceBanner,
+          catalogMode === 'remote' && !isLoading && styles.sourceBannerRemote,
+          catalogError && styles.sourceBannerError,
+        ]}>
+        <View style={styles.sourceCopy}>
+          <Text selectable style={styles.sourceTitle}>
+            {isLoading
+              ? 'Syncing GitHub catalog'
+              : catalogMode === 'remote'
+                ? 'GitHub catalog is live'
+                : 'Showing local products.json preview'}
+          </Text>
+          <Text selectable style={styles.sourceDetail} numberOfLines={2}>
+            {isLoading
+              ? 'Requesting the latest product data...'
+              : catalogMode === 'remote'
+                ? `Updated ${updatedTime ?? 'just now'} from the Raw URL`
+                : catalogError ?? 'Push products.json to enable live sync.'}
+          </Text>
+        </View>
+        {catalogMode === 'fallback' && !isLoading && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Retry loading products from GitHub"
+            onPress={onRefresh}
+            style={({ pressed }) => [styles.retryButton, pressed && styles.buttonPressed]}>
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.toolsRow}>
         <View style={styles.searchField}>
-          <Text style={styles.searchIcon}>⌕</Text>
+          <Text accessibilityElementsHidden style={styles.searchIcon}>⌕</Text>
           <TextInput
-            accessibilityLabel="Search products"
+            accessibilityLabel="Search mainboards"
             value={query}
             onChangeText={onChangeQuery}
-            placeholder="Search products or SKU"
+            placeholder="Search product or SKU"
             placeholderTextColor={Palette.textMuted}
-            selectionColor={Palette.gold}
+            selectionColor={Palette.accent}
+            returnKeyType="search"
             style={styles.searchInput}
           />
         </View>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Filter low stock products"
           accessibilityState={{ selected: lowStockOnly }}
           onPress={onToggleLowStock}
           style={({ pressed }) => [
@@ -61,14 +117,16 @@ export function ProductHeader({
             pressed && styles.buttonPressed,
           ]}>
           <Text style={[styles.filterButtonText, lowStockOnly && styles.filterButtonTextActive]}>
-            Low stock
+            {lowStockOnly ? 'Low only' : 'Filter'}
           </Text>
         </Pressable>
       </View>
 
       <View style={styles.sectionLabelRow}>
-        <Text style={styles.sectionLabel}>PRODUCT LIST</Text>
-        <Text style={styles.resultCount}>{shownProducts} shown</Text>
+        <Text style={styles.sectionLabel}>Catalog</Text>
+        <Text selectable style={styles.resultCount}>
+          {shownProducts} of {totalProducts}
+        </Text>
       </View>
     </View>
   );
@@ -76,7 +134,24 @@ export function ProductHeader({
 
 const styles = StyleSheet.create({
   listHeader: {
-    marginBottom: Spacing.md,
+    gap: Spacing.lg,
+    paddingBottom: Spacing.md,
+  },
+  signalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  signalDot: {
+    width: 8,
+    height: 8,
+    borderRadius: Radius.pill,
+    backgroundColor: Palette.accent,
+  },
+  signalText: {
+    color: Palette.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
   },
   pageIntro: {
     flexDirection: 'row',
@@ -84,34 +159,30 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.md,
   },
-  eyebrow: {
-    color: Palette.gold,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.6,
-    marginBottom: Spacing.xs,
+  titleCopy: {
+    flex: 1,
   },
   pageTitle: {
     color: Palette.text,
-    fontSize: 29,
-    lineHeight: 34,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontSize: 28,
+    lineHeight: 33,
+    fontWeight: '900',
+    letterSpacing: -0.7,
   },
   pageSubtitle: {
     color: Palette.textMuted,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: Spacing.xs,
+    fontSize: 13,
+    lineHeight: 19,
+    paddingTop: Spacing.xs,
   },
   primaryButton: {
-    minHeight: 44,
+    minWidth: 76,
+    minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.sm,
-    backgroundColor: Palette.gold,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
+    backgroundColor: Palette.accent,
+    paddingHorizontal: Spacing.md,
   },
   primaryButtonText: {
     color: Palette.ink,
@@ -119,18 +190,60 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   buttonPressed: {
-    opacity: 0.7,
+    opacity: 0.72,
+  },
+  sourceBanner: {
+    minHeight: 66,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    borderRadius: Radius.md,
+    backgroundColor: Palette.surfaceRaised,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  sourceBannerRemote: {
+    backgroundColor: '#12261E',
+  },
+  sourceBannerError: {
+    backgroundColor: '#2A1C16',
+  },
+  sourceCopy: {
+    flex: 1,
+  },
+  sourceTitle: {
+    color: Palette.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  sourceDetail: {
+    color: Palette.textMuted,
+    fontSize: 11,
+    lineHeight: 16,
+    paddingTop: 2,
+  },
+  retryButton: {
+    minWidth: 58,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.accent,
+    paddingHorizontal: Spacing.sm,
+  },
+  retryButtonText: {
+    color: Palette.ink,
+    fontSize: 12,
+    fontWeight: '900',
   },
   toolsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    marginTop: Spacing.xl,
-    marginBottom: Spacing.xl,
   },
   searchField: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: Radius.sm,
@@ -140,34 +253,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
   },
   searchIcon: {
-    color: Palette.gold,
+    color: Palette.accent,
     fontSize: 22,
-    marginRight: Spacing.sm,
+    paddingRight: Spacing.sm,
   },
   searchInput: {
     flex: 1,
     color: Palette.text,
-    fontSize: 14,
+    fontSize: 13,
     paddingVertical: 0,
   },
   filterButton: {
-    minHeight: 48,
+    minWidth: 72,
+    minHeight: 50,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.sm,
     borderRadius: Radius.sm,
     backgroundColor: Palette.surface,
     borderWidth: 1,
     borderColor: Palette.border,
   },
   filterButtonActive: {
-    backgroundColor: Palette.gold,
-    borderColor: Palette.gold,
+    backgroundColor: Palette.violet,
+    borderColor: Palette.violet,
   },
   filterButtonText: {
     color: Palette.text,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   filterButtonTextActive: {
     color: Palette.ink,
@@ -176,17 +290,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: Spacing.md,
   },
   sectionLabel: {
-    color: Palette.textMuted,
-    fontSize: 10,
+    color: Palette.text,
+    fontSize: 16,
     fontWeight: '800',
-    letterSpacing: 1.4,
   },
   resultCount: {
-    color: Palette.gold,
-    fontSize: 11,
-    fontWeight: '700',
+    color: Palette.accent,
+    fontSize: 12,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
 });

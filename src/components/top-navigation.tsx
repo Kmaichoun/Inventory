@@ -11,10 +11,10 @@ type TopNavigationProps = {
 };
 
 const menuItems: { key: AppSection; label: string }[] = [
-  { key: 'home', label: 'Dashboard' },
-  { key: 'products', label: 'Products' },
-  { key: 'stores', label: 'Stores' },
-  { key: 'finance', label: 'Finance' },
+  { key: 'home', label: 'Home' },
+  { key: 'add', label: 'Add product' },
+  { key: 'products', label: 'Mainboards' },
+  { key: 'categories', label: 'Categories' },
 ];
 
 export function TopNavigation({ title, menuOpen, onToggleMenu, onSelect }: TopNavigationProps) {
@@ -32,21 +32,21 @@ export function TopNavigation({ title, menuOpen, onToggleMenu, onSelect }: TopNa
         </Pressable>
 
         <View style={styles.titleGroup}>
-          <Text style={styles.brand}>AURUM</Text>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.brand}>AURUM / STOCK</Text>
+          <Text selectable style={styles.title}>{title}</Text>
         </View>
 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open Kritsana's profile"
           style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
-          <Text style={styles.avatarText}>KR</Text>
+          <Text style={styles.avatarText}>KM</Text>
         </Pressable>
       </View>
 
       {menuOpen && (
         <View style={styles.menuPanel} accessibilityRole="menu">
-          <Text style={styles.menuHeading}>Navigation</Text>
+          <Text style={styles.menuHeading}>Jump to</Text>
           {menuItems.map((item) => (
             <Pressable
               key={item.key}
@@ -68,13 +68,13 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   bar: {
-    minHeight: 68,
+    minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
     borderBottomColor: Palette.border,
-    backgroundColor: Palette.inkRaised,
+    backgroundColor: Palette.ink,
     paddingHorizontal: Spacing.lg,
   },
   menuButton: {
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 2,
     borderRadius: Radius.pill,
-    backgroundColor: Palette.gold,
+    backgroundColor: Palette.accent,
   },
   menuLineShort: {
     width: 13,
@@ -129,22 +129,18 @@ const styles = StyleSheet.create({
   },
   menuPanel: {
     position: 'absolute',
-    top: 68,
+    top: 72,
     left: Spacing.md,
     width: 236,
-    backgroundColor: Palette.surface,
+    backgroundColor: Palette.surfaceRaised,
     borderRadius: Radius.md,
     padding: Spacing.sm,
     borderWidth: 1,
-    borderColor: Palette.goldMuted,
-    shadowColor: '#000000',
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
+    borderColor: Palette.border,
+    boxShadow: '0 8px 8px rgba(0, 0, 0, 0.32)',
   },
   menuHeading: {
-    color: Palette.gold,
+    color: Palette.accent,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -169,7 +165,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   chevron: {
-    color: Palette.gold,
+    color: Palette.accent,
     fontSize: 24,
     lineHeight: 26,
   },

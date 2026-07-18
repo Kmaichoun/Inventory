@@ -3,16 +3,21 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { ProductCard } from '@/components/product-card';
 import { ProductHeader } from '@/components/product-header';
 import { Palette, Radius, Spacing } from '@/constants/theme';
-import type { Product } from '@/types/inventory';
+import type { CatalogMode, Product } from '@/types/inventory';
 
 type ProductListProps = {
   products: Product[];
   totalProducts: number;
   query: string;
   lowStockOnly: boolean;
+  catalogError: string | null;
+  catalogMode: CatalogMode;
+  isLoading: boolean;
+  lastUpdatedAt: Date | null;
   onChangeQuery: (value: string) => void;
   onToggleLowStock: () => void;
   onAddProduct: () => void;
+  onRefresh: () => void;
 };
 
 export function ProductList({
@@ -20,35 +25,65 @@ export function ProductList({
   totalProducts,
   query,
   lowStockOnly,
+  catalogError,
+  catalogMode,
+  isLoading,
+  lastUpdatedAt,
   onChangeQuery,
   onToggleLowStock,
   onAddProduct,
+  onRefresh,
 }: ProductListProps) {
+  const showInitialSkeleton = isLoading && catalogMode === 'fallback';
+
   return (
     <FlatList
-      data={products}
+      contentInsetAdjustmentBehavior="automatic"
+      data={showInitialSkeleton ? [] : products}
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => <ProductCard product={item} />}
       ItemSeparatorComponent={() => <View style={styles.listSeparator} />}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.listContent}
+      refreshing={isLoading && catalogMode === 'remote'}
+      onRefresh={onRefresh}
       ListHeaderComponent={
         <ProductHeader
           totalProducts={totalProducts}
-          shownProducts={products.length}
+          shownProducts={showInitialSkeleton ? totalProducts : products.length}
           query={query}
           lowStockOnly={lowStockOnly}
+          catalogError={catalogError}
+          catalogMode={catalogMode}
+          isLoading={isLoading}
+          lastUpdatedAt={lastUpdatedAt}
           onChangeQuery={onChangeQuery}
           onToggleLowStock={onToggleLowStock}
           onAddProduct={onAddProduct}
+          onRefresh={onRefresh}
         />
       }
       ListEmptyComponent={
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>No matching products</Text>
-          <Text style={styles.emptyText}>Try another search or turn off the low-stock filter.</Text>
-        </View>
+        showInitialSkeleton ? (
+          <View accessibilityLabel="Loading product catalog" style={styles.skeletonList}>
+            {[0, 1, 2].map((item) => (
+              <View key={item} style={styles.skeletonRow}>
+                <View style={styles.skeletonImage} />
+                <View style={styles.skeletonCopy}>
+                  <View style={styles.skeletonTitle} />
+                  <View style={styles.skeletonLine} />
+                  <View style={styles.skeletonLineShort} />
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>No matching mainboards</Text>
+            <Text style={styles.emptyText}>Try another search or turn off the low-stock filter.</Text>
+          </View>
+        )
       }
     />
   );
@@ -57,29 +92,69 @@ export function ProductList({
 const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
+    paddingTop: Spacing.lg,
     paddingBottom: Spacing.xl,
   },
   listSeparator: {
     height: Spacing.md,
   },
+  skeletonList: {
+    gap: Spacing.md,
+  },
+  skeletonRow: {
+    minHeight: 144,
+    flexDirection: 'row',
+    gap: Spacing.md,
+    borderRadius: Radius.md,
+    backgroundColor: Palette.surface,
+    padding: Spacing.md,
+  },
+  skeletonImage: {
+    width: 92,
+    height: 112,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.surfacePressed,
+  },
+  skeletonCopy: {
+    flex: 1,
+    gap: Spacing.md,
+    paddingTop: Spacing.sm,
+  },
+  skeletonTitle: {
+    width: '88%',
+    height: 16,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.surfacePressed,
+  },
+  skeletonLine: {
+    width: '68%',
+    height: 12,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.surfacePressed,
+  },
+  skeletonLineShort: {
+    width: '48%',
+    height: 12,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.surfacePressed,
+  },
   emptyState: {
     alignItems: 'center',
     paddingHorizontal: Spacing.xl,
-    paddingVertical: 56,
+    paddingVertical: 52,
     borderRadius: Radius.md,
     backgroundColor: Palette.surface,
   },
   emptyTitle: {
     color: Palette.text,
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   emptyText: {
     color: Palette.textMuted,
     fontSize: 13,
     lineHeight: 20,
     textAlign: 'center',
-    marginTop: Spacing.sm,
+    paddingTop: Spacing.sm,
   },
 });

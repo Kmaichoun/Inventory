@@ -1,4 +1,6 @@
-export type AppSection = 'home' | 'products' | 'stores' | 'finance';
+export type AppSection = 'home' | 'add' | 'products' | 'categories';
+
+export type ProductStatus = 'Active' | 'Low in stock';
 
 export type Product = {
   id: string;
@@ -7,13 +9,20 @@ export type Product = {
   sku: string;
   price: number;
   stock: number;
-  symbol: string;
-  image: number;
+  stock_text: string;
+  location_count: number;
+  location_text: string;
+  badge_status: ProductStatus;
+  image_url: string;
 };
 
-export type Store = {
-  id: string;
+export type ProductDraft = {
   name: string;
-  location: string;
-  items: number;
+  category: string;
+  sku: string;
+  price: number;
+  stock: number;
+  locationCount: number;
 };
+
+export type CatalogMode = 'remote' | 'fallback';
