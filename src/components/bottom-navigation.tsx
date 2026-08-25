@@ -6,6 +6,7 @@ import type { AppSection } from '@/types/inventory';
 type BottomNavigationProps = {
   active: AppSection;
   onChange: (section: AppSection) => void;
+  canManageProducts: boolean;
 };
 
 const items: { key: AppSection; label: string; icon: string }[] = [
@@ -15,10 +16,12 @@ const items: { key: AppSection; label: string; icon: string }[] = [
   { key: 'categories', label: 'Categories', icon: '◫' },
 ];
 
-export function BottomNavigation({ active, onChange }: BottomNavigationProps) {
+export function BottomNavigation({ active, onChange, canManageProducts }: BottomNavigationProps) {
+  const visibleItems = canManageProducts ? items : items.filter((item) => item.key !== 'add');
+
   return (
     <View style={styles.container} accessibilityRole="tablist">
-      {items.map((item) => {
+      {visibleItems.map((item) => {
         const selected = item.key === active;
 
         return (

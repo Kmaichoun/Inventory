@@ -1,21 +1,58 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import type { Product } from '@/types/inventory';
 
 type ProductCardProps = {
   product: Product;
+  onEdit: (product: Product) => void;
+  onDelete: (product: Product) => Promise<void>;
+  canManage: boolean;
+  isDeleting: boolean;
 };
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({
+  product,
+  onEdit,
+  onDelete,
+  canManage,
+  isDeleting,
+}: ProductCardProps) {
   const lowStock = product.badge_status === 'Low in stock';
 
+  const confirmDelete = () => {
+    const message = `Delete ${product.name}? This cannot be undone.`;
+    const runDelete = () =>
+      void onDelete(product).catch((deleteError) => {
+        const errorMessage =
+          deleteError instanceof Error ? deleteError.message : 'Unable to delete product.';
+
+        if (process.env.EXPO_OS === 'web' && typeof window !== 'undefined') {
+          window.alert(errorMessage);
+          return;
+        }
+
+        Alert.alert('Delete failed', errorMessage);
+      });
+
+    if (process.env.EXPO_OS === 'web' && typeof window !== 'undefined') {
+      if (window.confirm(message)) {
+        runDelete();
+      }
+      return;
+    }
+
+    Alert.alert('Delete product', message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: runDelete },
+    ]);
+  };
+
   return (
-    <Pressable
-      accessibilityRole="button"
+    <View
       accessibilityLabel={`${product.name}, ${product.stock_text}, ${product.location_text}, ${product.badge_status}`}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
+      style={styles.card}>
       <View style={styles.thumbnail}>
         <Image
           accessibilityLabel={`${product.name} mainboard`}
@@ -41,15 +78,42 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <View style={styles.bottomRow}>
           <Text selectable style={styles.price}>฿{product.price.toLocaleString('en-US')}</Text>
-          <View style={[styles.stockBadge, lowStock && styles.lowStockBadge]}>
-            <View style={[styles.badgeDot, lowStock && styles.lowStockDot]} />
-            <Text style={[styles.stockText, lowStock && styles.lowStockText]}>
-              {product.badge_status}
-            </Text>
+          <View style={styles.cardActions}>
+            <View style={[styles.stockBadge, lowStock && styles.lowStockBadge]}>
+              <View style={[styles.badgeDot, lowStock && styles.lowStockDot]} />
+              <Text style={[styles.stockText, lowStock && styles.lowStockText]}>
+                {product.badge_status}
+              </Text>
+            </View>
           </View>
         </View>
+
+        {canManage && (
+          <View style={styles.manageRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${product.name}`}
+              disabled={isDeleting}
+              onPress={() => onEdit(product)}
+              style={({ pressed }) => [styles.editButton, pressed && styles.cardPressed]}>
+              <Text style={styles.editText}>Edit</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${product.name}`}
+              disabled={isDeleting}
+              onPress={confirmDelete}
+              style={({ pressed }) => [
+                styles.deleteButton,
+                isDeleting && styles.disabled,
+                pressed && styles.cardPressed,
+              ]}>
+              <Text style={styles.deleteText}>{isDeleting ? 'Deleting...' : 'Delete'}</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -152,6 +216,44 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
+  },
+  cardActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  editText: {
+    color: Palette.ink,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  manageRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  editButton: {
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.info,
+  },
+  deleteButton: {
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.danger,
+  },
+  deleteText: {
+    color: Palette.ink,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  disabled: {
+    opacity: 0.55,
   },
   stockBadge: {
     maxWidth: 100,

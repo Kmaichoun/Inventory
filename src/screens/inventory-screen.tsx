@@ -9,7 +9,7 @@ import { ProductList } from '@/components/product-list';
 import { TopNavigation } from '@/components/top-navigation';
 import { Palette } from '@/constants/theme';
 import { useInventory } from '@/hooks/use-inventory';
-import type { AppSection } from '@/types/inventory';
+import type { AppSection, AuthSession } from '@/types/inventory';
 
 const sectionTitles: Record<AppSection, string> = {
   home: 'Inventory',
@@ -18,11 +18,17 @@ const sectionTitles: Record<AppSection, string> = {
   categories: 'Categories',
 };
 
-export function InventoryScreen() {
+type InventoryScreenProps = {
+  session: AuthSession;
+  onLogout: () => Promise<void>;
+};
+
+export function InventoryScreen({ session, onLogout }: InventoryScreenProps) {
   const window = useWindowDimensions();
   const isWeb = process.env.EXPO_OS === 'web';
   const showDeviceFrame = isWeb && window.width >= 520;
-  const inventory = useInventory();
+  const inventory = useInventory(session.token, onLogout);
+  const canManageProducts = session.user.role === 'admin';
 
   const webFrameSize = showDeviceFrame
     ? {
@@ -50,10 +56,16 @@ export function InventoryScreen() {
 
         <View style={[styles.appShell, showDeviceFrame && styles.webAppShell]}>
           <TopNavigation
-            title={sectionTitles[inventory.activeSection]}
+            title={
+              inventory.activeSection === 'add' && inventory.editingProduct
+                ? 'Edit mainboard'
+                : sectionTitles[inventory.activeSection]
+            }
             menuOpen={inventory.menuOpen}
             onToggleMenu={inventory.toggleMenu}
             onSelect={inventory.selectSection}
+            user={session.user}
+            onLogout={() => void onLogout()}
           />
 
           <View style={styles.contentArea}>
@@ -69,7 +81,7 @@ export function InventoryScreen() {
             {inventory.activeSection === 'products' && (
               <ProductList
                 products={inventory.filteredProducts}
-                totalProducts={inventory.products.length}
+                totalProducts={inventory.totalProducts}
                 query={inventory.query}
                 lowStockOnly={inventory.lowStockOnly}
                 catalogError={inventory.catalogError}
@@ -78,7 +90,11 @@ export function InventoryScreen() {
                 lastUpdatedAt={inventory.lastUpdatedAt}
                 onChangeQuery={inventory.setQuery}
                 onToggleLowStock={inventory.toggleLowStock}
-                onAddProduct={() => inventory.selectSection('add')}
+                onAddProduct={inventory.startAddProduct}
+                onEditProduct={inventory.startEditProduct}
+                onDeleteProduct={inventory.deleteProduct}
+                canManageProducts={canManageProducts}
+                deletingProductId={inventory.deletingProductId}
                 onRefresh={inventory.refreshProducts}
               />
             )}
@@ -88,10 +104,12 @@ export function InventoryScreen() {
                 onViewProducts={() => inventory.selectSection('products')}
               />
             )}
-            {inventory.activeSection === 'add' && (
+            {inventory.activeSection === 'add' && canManageProducts && (
               <ProductForm
+                key={inventory.editingProduct?.id ?? 'new-product'}
+                product={inventory.editingProduct}
                 onCancel={() => inventory.selectSection('products')}
-                onSubmit={inventory.addProduct}
+                onSubmit={inventory.editingProduct ? inventory.editProduct : inventory.addProduct}
               />
             )}
             {inventory.activeSection === 'categories' && (
@@ -99,7 +117,11 @@ export function InventoryScreen() {
             )}
           </View>
 
-          <BottomNavigation active={inventory.activeSection} onChange={inventory.selectSection} />
+          <BottomNavigation
+            active={inventory.activeSection}
+            onChange={inventory.selectSection}
+            canManageProducts={canManageProducts}
+          />
         </View>
       </View>
     </SafeAreaView>

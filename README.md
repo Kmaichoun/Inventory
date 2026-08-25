@@ -1,0 +1,198 @@
+# AURUM / STOCK — Mainboard Inventory
+
+แอปจัดการสต็อกเมนบอร์ดสำหรับมือถือและเว็บ พัฒนาด้วย React Native และ Expo โดยเชื่อมต่อกับ Express REST API และฐานข้อมูล MySQL บน Cloud Server
+
+โปรเจกต์ออกแบบให้ดูข้อมูลสินค้าได้ง่าย ค้นหาได้รวดเร็ว และแบ่งสิทธิ์ผู้ใช้งานอย่างชัดเจน ผู้ดูแลระบบสามารถเพิ่ม แก้ไข และลบสินค้า ส่วนผู้ใช้ทั่วไปสามารถเข้าสู่ระบบ ดูรายการ และค้นหาสินค้าได้
+
+## ความสามารถหลัก
+
+- เข้าสู่ระบบด้วย Username และ Password
+- Backend ตรวจรหัสผ่านด้วย bcrypt และออก JWT อายุ 8 ชั่วโมง
+- เก็บ Session Token ด้วย `expo-secure-store` บนมือถือ
+- แสดงรายการสินค้าจาก Cloud MySQL ผ่าน Express API
+- ค้นหาจากชื่อสินค้า หมวดหมู่ หรือ SKU พร้อม debounce 300 มิลลิวินาที
+- กรองสินค้าที่มีสต็อกต่ำ
+- เพิ่มและแก้ไขสินค้า
+- ลบสินค้าพร้อมหน้าต่างยืนยันก่อนลบ
+- แบ่งสิทธิ์ `admin` และ `user`
+- รองรับทั้ง Android, iOS และ Web
+- มีสถานะ Loading, Error, Empty และข้อมูลสำรองเมื่อ API ใช้งานไม่ได้
+
+## สิทธิ์ผู้ใช้งาน
+
+| ความสามารถ | Admin | User |
+| --- | :---: | :---: |
+| Login และดูสินค้า | ✅ | ✅ |
+| ค้นหาและกรองสินค้า | ✅ | ✅ |
+| เพิ่มสินค้า | ✅ | ❌ |
+| แก้ไขสินค้า | ✅ | ❌ |
+| ลบสินค้า | ✅ | ❌ |
+
+ทั้งหน้าแอปและ Backend ตรวจสอบสิทธิ์ ผู้ใช้ทั่วไปจึงไม่สามารถเรียก Add, Edit หรือ Delete API ได้ แม้จะส่ง Request โดยตรง
+
+## สถาปัตยกรรมระบบ
+
+```text
+React Native / Expo
+        │
+        │ HTTPS/HTTP + JSON + JWT
+        ▼
+Express REST API
+        │
+        │ Parameterized SQL
+        ▼
+Cloud MySQL Database
+```
+
+## เทคโนโลยี
+
+- Expo SDK 57
+- React Native 0.86
+- Expo Router
+- TypeScript
+- Express 5
+- MySQL2
+- JSON Web Token
+- bcryptjs
+- Expo SecureStore
+
+## โครงสร้างโปรเจกต์
+
+```text
+Inventory/
+├── assets/                  รูปภาพและทรัพยากรของแอป
+├── backend/
+│   ├── server.js            Express API, Login, Search และ CRUD
+│   ├── .env.example         ตัวอย่าง Environment Variables
+│   └── package.json         Backend dependencies
+├── src/
+│   ├── app/                 จุดเริ่มต้นของ Expo Router
+│   ├── components/          UI เช่น Login, Product Card และ Form
+│   ├── data/                URL, fallback data และ session storage
+│   ├── hooks/               Authentication และ product data fetching
+│   ├── screens/             หน้าหลักของแอป
+│   └── types/               TypeScript types
+├── products.json            ข้อมูลตัวอย่างสินค้า
+└── package.json             Frontend dependencies
+```
+
+## การตั้งค่า Frontend
+
+ติดตั้ง Dependencies:
+
+```bash
+git clone https://github.com/Kmaichoun/Inventory.git
+cd Inventory
+npm install
+```
+
+สร้างไฟล์ `.env.local` ที่โฟลเดอร์หลัก:
+
+```env
+EXPO_PUBLIC_PRODUCTS_URL=http://YOUR_SERVER:3054/api/products
+```
+
+เปิดแอปด้วย Git Bash:
+
+```bash
+npx expo start --tunnel
+```
+
+จากนั้นสแกน QR Code ด้วย Expo Go หรือกด `w` เพื่อเปิด Web Preview
+
+## การตั้งค่า Backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+กำหนดค่าใน `backend/.env`:
+
+```env
+PORT=3054
+DB_HOST=localhost
+DB_USER=your_database_user
+DB_PASSWORD=your_database_password
+DB_NAME=your_database_name
+DB_PORT=3306
+JWT_SECRET=replace_with_a_long_random_secret
+```
+
+สร้าง JWT Secret แบบสุ่มได้ด้วย:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+เปิด Backend:
+
+```bash
+npm start
+```
+
+เมื่อเชื่อมต่อสำเร็จจะแสดง:
+
+```text
+API running on port 3054
+Connected to MySQL
+```
+
+> ห้าม Commit ไฟล์ `.env` หรือรหัสผ่านฐานข้อมูลขึ้น GitHub
+
+## API Endpoints
+
+| Method | Endpoint | สิทธิ์ | รายละเอียด |
+| --- | --- | --- | --- |
+| `GET` | `/api` | Public | ตรวจสอบว่า API ทำงานอยู่ |
+| `POST` | `/api/login` | Public | Login และรับ JWT |
+| `GET` | `/api/products?q=&page=1&limit=50` | Login | ดูและค้นหาสินค้า |
+| `POST` | `/api/products` | Admin | เพิ่มสินค้า |
+| `PUT` | `/api/products/:id` | Admin | แก้ไขสินค้า |
+| `DELETE` | `/api/products/:id` | Admin | ลบสินค้า |
+
+Request ที่ต้อง Login ต้องส่ง Header:
+
+```http
+Authorization: Bearer YOUR_JWT_TOKEN
+```
+
+## รูปแบบตารางที่ Backend ใช้
+
+- `users`: `user_id`, `username`, `password`, `email`, `role`
+- `products`: `id`, `name`, `category`, `sku`, `price`, `stock`, `stock_text`, `location_count`, `location_text`, `badge_status`, `image_url`, `lastUpdate`
+
+รหัสผ่านในตาราง `users` ต้องเป็น bcrypt hash และค่า `role` ใช้ `admin` หรือ `user`
+
+## Deploy Backend บน Local Cloud
+
+อัปโหลด `backend/server.js`, `backend/package.json` และ `backend/package-lock.json` ไปยังโฟลเดอร์ `/app` ด้วย FileZilla จากนั้นเปิด PuTTY และรัน:
+
+```bash
+cd /app
+npm install --omit=dev
+npm start
+```
+
+ไฟล์ `.env` ต้องสร้างและเก็บไว้บน Server เท่านั้น
+
+## ตรวจสอบคุณภาพโค้ด
+
+Frontend:
+
+```bash
+npm run lint
+npx tsc --noEmit
+```
+
+Backend:
+
+```bash
+cd backend
+npm run check
+```
+
+## ขอบเขตโปรเจกต์
+
+โปรเจกต์นี้จัดทำเพื่อการศึกษาและสาธิตการเชื่อมต่อ React Native, REST API, Authentication และ Cloud Database

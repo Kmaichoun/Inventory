@@ -23,6 +23,21 @@ export type ProductDraft = {
   price: number;
   stock: number;
   locationCount: number;
+  imageUrl: string;
 };
 
 export type CatalogMode = 'remote' | 'fallback';
+
+export type UserRole = 'admin' | 'user';
+
+export type AuthUser = {
+  id: string;
+  username: string;
+  email: string | null;
+  role: UserRole;
+};
+
+export type AuthSession = {
+  token: string;
+  user: AuthUser;
+};

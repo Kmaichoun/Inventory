@@ -2,25 +2,31 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Palette, Radius, Spacing } from '@/constants/theme';
-import type { ProductDraft } from '@/types/inventory';
+import type { Product, ProductDraft } from '@/types/inventory';
 
 type ProductFormProps = {
+  product?: Product | null;
   onCancel: () => void;
-  onSubmit: (draft: ProductDraft) => void;
+  onSubmit: (draft: ProductDraft) => Promise<void>;
 };
 
 const categoryOptions = ['AMD B650', 'AMD B650E', 'Intel Z790'];
 
-export function ProductForm({ onCancel, onSubmit }: ProductFormProps) {
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState(categoryOptions[0]);
-  const [sku, setSku] = useState('');
-  const [price, setPrice] = useState('');
-  const [stock, setStock] = useState('');
-  const [locationCount, setLocationCount] = useState('1');
+export function ProductForm({ product = null, onCancel, onSubmit }: ProductFormProps) {
+  const isEditing = product !== null;
+  const [name, setName] = useState(product?.name ?? '');
+  const [category, setCategory] = useState(product?.category ?? categoryOptions[0]);
+  const [sku, setSku] = useState(product?.sku ?? '');
+  const [price, setPrice] = useState(product ? String(product.price) : '');
+  const [stock, setStock] = useState(product ? String(product.stock) : '');
+  const [locationCount, setLocationCount] = useState(
+    product ? String(product.location_count) : '1'
+  );
+  const [imageUrl, setImageUrl] = useState(product?.image_url ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const submitProduct = () => {
+  const submitProduct = async () => {
     const numericPrice = Number(price);
     const numericStock = Number(stock);
     const numericLocations = Number(locationCount);
@@ -46,14 +52,23 @@ export function ProductForm({ onCancel, onSubmit }: ProductFormProps) {
     }
 
     setError(null);
-    onSubmit({
-      name: name.trim(),
-      category,
-      sku: sku.trim(),
-      price: numericPrice,
-      stock: numericStock,
-      locationCount: numericLocations,
-    });
+    setIsSubmitting(true);
+
+    try {
+      await onSubmit({
+        name: name.trim(),
+        category,
+        sku: sku.trim(),
+        price: numericPrice,
+        stock: numericStock,
+        locationCount: numericLocations,
+        imageUrl: imageUrl.trim(),
+      });
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Unable to save product.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -64,17 +79,23 @@ export function ProductForm({ onCancel, onSubmit }: ProductFormProps) {
       contentContainerStyle={styles.scrollContent}>
       <View style={styles.signalRow}>
         <View style={styles.signalDot} />
-        <Text style={styles.signalText}>New catalog entry</Text>
+        <Text style={styles.signalText}>{isEditing ? 'Update catalog entry' : 'New catalog entry'}</Text>
       </View>
-      <Text selectable style={styles.pageTitle}>Add a mainboard</Text>
+      <Text selectable style={styles.pageTitle}>
+        {isEditing ? 'Edit mainboard' : 'Add a mainboard'}
+      </Text>
       <Text style={styles.pageSubtitle}>
-        Create a session entry with the same fields used by products.json.
+        {isEditing
+          ? `Update ${product.name} in the cloud database.`
+          : 'Create a new product in the cloud database.'}
       </Text>
 
       <View style={styles.notice}>
-        <Text style={styles.noticeTitle}>Local session entry</Text>
+        <Text style={styles.noticeTitle}>Cloud database</Text>
         <Text style={styles.noticeText}>
-          This form updates the current app session. Add the same record to products.json to publish it.
+          {isEditing
+            ? 'Saving sends a PUT request and refreshes the catalog.'
+            : 'Saving sends a POST request and refreshes the catalog.'}
         </Text>
       </View>
 
@@ -153,6 +174,15 @@ export function ProductForm({ onCancel, onSubmit }: ProductFormProps) {
           placeholder="1"
           keyboardType="number-pad"
         />
+
+        <Field
+          label="Image URL (optional)"
+          value={imageUrl}
+          onChangeText={setImageUrl}
+          placeholder="https://example.com/mainboard.png"
+          keyboardType="url"
+          autoCapitalize="none"
+        />
       </View>
 
       {error && (
@@ -165,14 +195,22 @@ export function ProductForm({ onCancel, onSubmit }: ProductFormProps) {
         <Pressable
           accessibilityRole="button"
           onPress={onCancel}
+          disabled={isSubmitting}
           style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}>
           <Text style={styles.secondaryButtonText}>Cancel</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={submitProduct}
-          style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}>
-          <Text style={styles.primaryButtonText}>Add to inventory</Text>
+          onPress={() => void submitProduct()}
+          disabled={isSubmitting}
+          style={({ pressed }) => [
+            styles.primaryButton,
+            isSubmitting && styles.buttonDisabled,
+            pressed && styles.buttonPressed,
+          ]}>
+          <Text style={styles.primaryButtonText}>
+            {isSubmitting ? 'Saving...' : isEditing ? 'Save changes' : 'Add to inventory'}
+          </Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -184,7 +222,7 @@ type FieldProps = {
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
-  keyboardType?: 'default' | 'numeric' | 'number-pad';
+  keyboardType?: 'default' | 'numeric' | 'number-pad' | 'url';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 };
 
@@ -367,5 +405,8 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     opacity: 0.72,
+  },
+  buttonDisabled: {
+    opacity: 0.55,
   },
 });

@@ -1,13 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Palette, Radius, Spacing } from '@/constants/theme';
-import type { AppSection } from '@/types/inventory';
+import type { AppSection, AuthUser } from '@/types/inventory';
 
 type TopNavigationProps = {
   title: string;
   menuOpen: boolean;
   onToggleMenu: () => void;
   onSelect: (section: AppSection) => void;
+  user: AuthUser;
+  onLogout: () => void;
 };
 
 const menuItems: { key: AppSection; label: string }[] = [
@@ -17,7 +19,20 @@ const menuItems: { key: AppSection; label: string }[] = [
   { key: 'categories', label: 'Categories' },
 ];
 
-export function TopNavigation({ title, menuOpen, onToggleMenu, onSelect }: TopNavigationProps) {
+export function TopNavigation({
+  title,
+  menuOpen,
+  onToggleMenu,
+  onSelect,
+  user,
+  onLogout,
+}: TopNavigationProps) {
+  const canManageProducts = user.role === 'admin';
+  const visibleMenuItems = canManageProducts
+    ? menuItems
+    : menuItems.filter((item) => item.key !== 'add');
+  const initials = user.username.slice(0, 2).toUpperCase();
+
   return (
     <View style={styles.wrapper}>
       <View style={styles.bar}>
@@ -38,16 +53,18 @@ export function TopNavigation({ title, menuOpen, onToggleMenu, onSelect }: TopNa
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open Kritsana's profile"
+          accessibilityLabel={`Sign out ${user.username}`}
+          onPress={onLogout}
           style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
-          <Text style={styles.avatarText}>KM</Text>
+          <Text style={styles.avatarText}>{initials}</Text>
         </Pressable>
       </View>
 
       {menuOpen && (
         <View style={styles.menuPanel} accessibilityRole="menu">
           <Text style={styles.menuHeading}>Jump to</Text>
-          {menuItems.map((item) => (
+          <Text selectable style={styles.userRole}>{user.username} · {user.role}</Text>
+          {visibleMenuItems.map((item) => (
             <Pressable
               key={item.key}
               accessibilityRole="menuitem"
@@ -147,6 +164,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     textTransform: 'uppercase',
+  },
+  userRole: {
+    color: Palette.textMuted,
+    fontSize: 11,
+    paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.sm,
   },
   menuItem: {
     minHeight: 46,

@@ -16,6 +16,7 @@ type ProductHeaderProps = {
   onToggleLowStock: () => void;
   onAddProduct: () => void;
   onRefresh: () => void;
+  canManageProducts: boolean;
 };
 
 export function ProductHeader({
@@ -31,6 +32,7 @@ export function ProductHeader({
   onToggleLowStock,
   onAddProduct,
   onRefresh,
+  canManageProducts,
 }: ProductHeaderProps) {
   const updatedTime = lastUpdatedAt?.toLocaleTimeString([], {
     hour: '2-digit',
@@ -49,13 +51,15 @@ export function ProductHeader({
           <Text selectable style={styles.pageTitle}>Mainboard inventory</Text>
           <Text style={styles.pageSubtitle}>Find stock, stores and product health in one view.</Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open add product form"
-          onPress={onAddProduct}
-          style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}>
-          <Text style={styles.primaryButtonText}>+ Add</Text>
-        </Pressable>
+        {canManageProducts && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open add product form"
+            onPress={onAddProduct}
+            style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}>
+            <Text style={styles.primaryButtonText}>+ Add</Text>
+          </Pressable>
+        )}
       </View>
 
       <View
@@ -68,23 +72,23 @@ export function ProductHeader({
         <View style={styles.sourceCopy}>
           <Text selectable style={styles.sourceTitle}>
             {isLoading
-              ? 'Syncing GitHub catalog'
+              ? 'Syncing cloud catalog'
               : catalogMode === 'remote'
-                ? 'GitHub catalog is live'
+                ? 'Cloud database is live'
                 : 'Showing local products.json preview'}
           </Text>
           <Text selectable style={styles.sourceDetail} numberOfLines={2}>
             {isLoading
               ? 'Requesting the latest product data...'
               : catalogMode === 'remote'
-                ? `Updated ${updatedTime ?? 'just now'} from the Raw URL`
-                : catalogError ?? 'Push products.json to enable live sync.'}
+                ? `Updated ${updatedTime ?? 'just now'} from the API`
+                : catalogError ?? 'Check the API connection to enable live sync.'}
           </Text>
         </View>
         {catalogMode === 'fallback' && !isLoading && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Retry loading products from GitHub"
+            accessibilityLabel="Retry loading products from the cloud API"
             onPress={onRefresh}
             style={({ pressed }) => [styles.retryButton, pressed && styles.buttonPressed]}>
             <Text style={styles.retryButtonText}>Retry</Text>
@@ -105,6 +109,15 @@ export function ProductHeader({
             returnKeyType="search"
             style={styles.searchInput}
           />
+          {query.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear product search"
+              onPress={() => onChangeQuery('')}
+              style={({ pressed }) => [styles.clearButton, pressed && styles.buttonPressed]}>
+              <Text style={styles.clearButtonText}>×</Text>
+            </Pressable>
+          )}
         </View>
         <Pressable
           accessibilityRole="button"
@@ -262,6 +275,18 @@ const styles = StyleSheet.create({
     color: Palette.text,
     fontSize: 13,
     paddingVertical: 0,
+  },
+  clearButton: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+  },
+  clearButtonText: {
+    color: Palette.textMuted,
+    fontSize: 22,
+    lineHeight: 24,
   },
   filterButton: {
     minWidth: 72,

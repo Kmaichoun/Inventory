@@ -17,6 +17,10 @@ type ProductListProps = {
   onChangeQuery: (value: string) => void;
   onToggleLowStock: () => void;
   onAddProduct: () => void;
+  onEditProduct: (product: Product) => void;
+  onDeleteProduct: (product: Product) => Promise<void>;
+  canManageProducts: boolean;
+  deletingProductId: string | null;
   onRefresh: () => void;
 };
 
@@ -32,6 +36,10 @@ export function ProductList({
   onChangeQuery,
   onToggleLowStock,
   onAddProduct,
+  onEditProduct,
+  onDeleteProduct,
+  canManageProducts,
+  deletingProductId,
   onRefresh,
 }: ProductListProps) {
   const showInitialSkeleton = isLoading && catalogMode === 'fallback';
@@ -41,7 +49,15 @@ export function ProductList({
       contentInsetAdjustmentBehavior="automatic"
       data={showInitialSkeleton ? [] : products}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <ProductCard product={item} />}
+      renderItem={({ item }) => (
+        <ProductCard
+          product={item}
+          onEdit={onEditProduct}
+          onDelete={onDeleteProduct}
+          canManage={canManageProducts}
+          isDeleting={deletingProductId === item.id}
+        />
+      )}
       ItemSeparatorComponent={() => <View style={styles.listSeparator} />}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
@@ -61,6 +77,7 @@ export function ProductList({
           onChangeQuery={onChangeQuery}
           onToggleLowStock={onToggleLowStock}
           onAddProduct={onAddProduct}
+          canManageProducts={canManageProducts}
           onRefresh={onRefresh}
         />
       }

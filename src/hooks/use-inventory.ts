@@ -34,7 +34,30 @@ function isProduct(value: unknown): value is Product {
   );
 }
 
-export function useInventory() {
+function isProductSearchResponse(
+  value: unknown
+): value is { items: Product[]; total: number; page: number; limit: number } {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+
+  const response = value as {
+    items?: unknown;
+    total?: unknown;
+    page?: unknown;
+    limit?: unknown;
+  };
+
+  return (
+    Array.isArray(response.items) &&
+    response.items.every(isProduct) &&
+    typeof response.total === 'number' &&
+    typeof response.page === 'number' &&
+    typeof response.limit === 'number'
+  );
+}
+
+export function useInventory(token: string, onUnauthorized: () => void | Promise<void>) {
   const [activeSection, setActiveSection] = useState<AppSection>('products');
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -44,65 +67,96 @@ export function useInventory() {
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [totalProducts, setTotalProducts] = useState(fallbackProducts.length);
+  const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
 
-  const fetchProducts = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const response = await fetch(PRODUCTS_URL, {
-        headers: { Accept: 'application/json' },
-        signal,
-      });
+  const fetchProducts = useCallback(
+    async (signal?: AbortSignal, searchQuery = '') => {
+      setIsLoading(true);
 
-      if (!response.ok) {
-        throw new Error(`GitHub returned HTTP ${response.status}`);
+      try {
+        const params = new URLSearchParams({
+          q: searchQuery.trim(),
+          page: '1',
+          limit: '50',
+        });
+        const response = await fetch(`${PRODUCTS_URL}?${params.toString()}`, {
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          signal,
+        });
+
+        if (response.status === 401) {
+          void onUnauthorized();
+          throw new Error('Your session has expired. Please sign in again.');
+        }
+
+        if (!response.ok) {
+          throw new Error(`Cloud API returned HTTP ${response.status}`);
+        }
+
+        const data: unknown = await response.json();
+        const items = Array.isArray(data) && data.every(isProduct)
+          ? data
+          : isProductSearchResponse(data)
+            ? data.items
+            : null;
+        const total = isProductSearchResponse(data) ? data.total : items?.length;
+
+        if (!items || typeof total !== 'number') {
+          throw new Error('Cloud API returned an invalid product format');
+        }
+
+        setProducts(items);
+        setTotalProducts(total);
+        setCatalogMode('remote');
+        setCatalogError(null);
+        setLastUpdatedAt(new Date());
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          return;
+        }
+
+        setCatalogMode('fallback');
+        setProducts(fallbackProducts);
+        setTotalProducts(fallbackProducts.length);
+        setCatalogError(error instanceof Error ? error.message : 'Unable to load products');
+      } finally {
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
       }
-
-      const data: unknown = await response.json();
-
-      if (!Array.isArray(data) || data.length === 0 || !data.every(isProduct)) {
-        throw new Error('products.json has an invalid product format');
-      }
-
-      setProducts(data);
-      setCatalogMode('remote');
-      setLastUpdatedAt(new Date());
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
-        return;
-      }
-
-      setCatalogMode('fallback');
-      setProducts(fallbackProducts);
-      setCatalogError(error instanceof Error ? error.message : 'Unable to load products');
-    } finally {
-      if (!signal?.aborted) {
-        setIsLoading(false);
-      }
-    }
-  }, []);
+    },
+    [onUnauthorized, token]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
     const requestTimer = setTimeout(() => {
-      void fetchProducts(controller.signal);
-    }, 0);
+      void fetchProducts(controller.signal, query);
+    }, query.trim() ? 300 : 0);
 
     return () => {
       clearTimeout(requestTimer);
       controller.abort();
     };
-  }, [fetchProducts]);
+  }, [fetchProducts, query]);
 
   const refreshProducts = useCallback(() => {
     setIsLoading(true);
     setCatalogError(null);
-    void fetchProducts();
-  }, [fetchProducts]);
+    void fetchProducts(undefined, query);
+  }, [fetchProducts, query]);
 
   const filteredProducts = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
     return products.filter((product) => {
       const matchesQuery =
+        catalogMode === 'remote' ||
         normalizedQuery.length === 0 ||
         product.name.toLowerCase().includes(normalizedQuery) ||
         product.category.toLowerCase().includes(normalizedQuery) ||
@@ -111,34 +165,116 @@ export function useInventory() {
 
       return matchesQuery && matchesStock;
     });
-  }, [lowStockOnly, products, query]);
+  }, [catalogMode, lowStockOnly, products, query]);
 
   const selectSection = (section: AppSection) => {
+    setEditingProduct(null);
     setActiveSection(section);
     setMenuOpen(false);
   };
 
-  const addProduct = (draft: ProductDraft) => {
-    const status: ProductStatus = draft.stock <= 5 ? 'Low in stock' : 'Active';
-    const newProduct: Product = {
-      id: `local-${Date.now()}`,
-      name: draft.name,
-      category: draft.category,
-      sku: draft.sku.toUpperCase(),
-      price: draft.price,
-      stock: draft.stock,
-      stock_text: `${draft.stock} in stock`,
-      location_count: draft.locationCount,
-      location_text: `${draft.locationCount} ${draft.locationCount === 1 ? 'store' : 'stores'}`,
-      badge_status: status,
-      image_url: fallbackProducts[0].image_url,
-    };
+  const requestProductMutation = useCallback(
+    async (draft: ProductDraft, productId?: string) => {
+      const url = productId
+        ? `${PRODUCTS_URL}/${encodeURIComponent(productId)}`
+        : PRODUCTS_URL;
+      const response = await fetch(url, {
+        method: productId ? 'PUT' : 'POST',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: draft.name,
+          category: draft.category,
+          sku: draft.sku,
+          price: draft.price,
+          stock: draft.stock,
+          location_count: draft.locationCount,
+          image_url: draft.imageUrl,
+        }),
+      });
 
-    setProducts((current) => [newProduct, ...current]);
-    setQuery('');
-    setLowStockOnly(false);
-    selectSection('products');
+      const result = (await response.json().catch(() => null)) as { error?: string } | null;
+
+      if (response.status === 401) {
+        void onUnauthorized();
+        throw new Error('Your session has expired. Please sign in again.');
+      }
+
+      if (!response.ok) {
+        throw new Error(result?.error ?? `Cloud API returned HTTP ${response.status}`);
+      }
+
+      await fetchProducts(undefined, '');
+      setQuery('');
+      setLowStockOnly(false);
+      setEditingProduct(null);
+      setActiveSection('products');
+      setMenuOpen(false);
+    },
+    [fetchProducts, onUnauthorized, token]
+  );
+
+  const addProduct = useCallback(
+    (draft: ProductDraft) => requestProductMutation(draft),
+    [requestProductMutation]
+  );
+
+  const editProduct = useCallback(
+    (draft: ProductDraft) => {
+      if (!editingProduct) {
+        return Promise.reject(new Error('Select a product before editing'));
+      }
+
+      return requestProductMutation(draft, editingProduct.id);
+    },
+    [editingProduct, requestProductMutation]
+  );
+
+  const startAddProduct = () => {
+    setEditingProduct(null);
+    setActiveSection('add');
+    setMenuOpen(false);
   };
+
+  const startEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    setActiveSection('add');
+    setMenuOpen(false);
+  };
+
+  const deleteProduct = useCallback(
+    async (product: Product) => {
+      setDeletingProductId(product.id);
+
+      try {
+        const response = await fetch(`${PRODUCTS_URL}/${encodeURIComponent(product.id)}`, {
+          method: 'DELETE',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        const result = (await response.json().catch(() => null)) as { error?: string } | null;
+
+        if (response.status === 401) {
+          void onUnauthorized();
+          throw new Error('Your session has expired. Please sign in again.');
+        }
+
+        if (!response.ok) {
+          throw new Error(result?.error ?? `Delete failed with HTTP ${response.status}`);
+        }
+
+        await fetchProducts(undefined, query);
+      } finally {
+        setDeletingProductId(null);
+      }
+    },
+    [fetchProducts, onUnauthorized, query, token]
+  );
 
   return {
     activeSection,
@@ -146,6 +282,10 @@ export function useInventory() {
     catalogError,
     catalogMode,
     closeMenu: () => setMenuOpen(false),
+    deleteProduct,
+    deletingProductId,
+    editProduct,
+    editingProduct,
     filteredProducts,
     isLoading,
     lastUpdatedAt,
@@ -156,6 +296,9 @@ export function useInventory() {
     refreshProducts,
     selectSection,
     setQuery,
+    startAddProduct,
+    startEditProduct,
+    totalProducts,
     toggleLowStock: () => setLowStockOnly((active) => !active),
     toggleMenu: () => setMenuOpen((open) => !open),
   };

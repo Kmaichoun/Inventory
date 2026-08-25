@@ -1,16 +1,25 @@
-# Product
+# Product Brief
 
-## Register
+## Product
 
-product
+AURUM / STOCK — Mainboard Inventory
 
 ## Users
 
-Students demonstrating an inventory workflow and inventory staff reviewing motherboard stock on mobile or web. Their primary job is to find products quickly, understand stock status, and move between inventory tasks without learning a complex interface.
+- `admin`: เจ้าหน้าที่ดูแลคลังสินค้า สามารถค้นหา เพิ่ม แก้ไข และลบสินค้า
+- `user`: ผู้ใช้งานทั่วไป สามารถเข้าสู่ระบบ ดูรายการ ค้นหา และกรองสินค้า
 
 ## Product Purpose
 
-Provide a clear, assignment-ready motherboard inventory application that loads its catalog from GitHub, surfaces essential stock and location information, and makes common actions such as search, filtering, and adding a product easy to complete.
+Provide a clear, assignment-ready motherboard inventory application that loads product data from an Express API and Cloud MySQL database. The product should make stock health easy to understand, support fast search, and protect product mutations with authenticated admin access.
+
+## Core Workflow
+
+1. The user signs in with an existing Cloud Database account.
+2. The app stores the JWT session securely and requests the product catalog.
+3. The user searches by product name, category, or SKU.
+4. Admin users can add, edit, or delete products.
+5. Delete always requires confirmation and the API verifies the admin role.
 
 ## Brand Personality
 
