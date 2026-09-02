@@ -65,6 +65,10 @@ Inventory/
 │   ├── server.js            Express API, Login, Search และ CRUD
 │   ├── .env.example         ตัวอย่าง Environment Variables
 │   └── package.json         Backend dependencies
+├── database/
+│   └── inventory_database.sql  ไฟล์ Export โครงสร้างฐานข้อมูลและสินค้าตัวอย่าง
+├── docs/
+│   └── User_Manual_Inventory_6730202581.pdf  คู่มือการติดตั้งและใช้งาน
 ├── src/
 │   ├── app/                 จุดเริ่มต้นของ Expo Router
 │   ├── components/          UI เช่น Login, Product Card และ Form
@@ -90,6 +94,12 @@ npm install
 
 ```env
 EXPO_PUBLIC_PRODUCTS_URL=http://YOUR_SERVER:3054/api/products
+```
+
+สามารถเริ่มจากไฟล์ตัวอย่างด้วย Git Bash:
+
+```bash
+cp .env.example .env.local
 ```
 
 เปิดแอปด้วย Git Bash:
@@ -164,6 +174,16 @@ Authorization: Bearer YOUR_JWT_TOKEN
 - `products`: `id`, `name`, `category`, `sku`, `price`, `stock`, `stock_text`, `location_count`, `location_text`, `badge_status`, `image_url`, `lastUpdate`
 
 รหัสผ่านในตาราง `users` ต้องเป็น bcrypt hash และค่า `role` ใช้ `admin` หรือ `user`
+
+## Import ฐานข้อมูล
+
+ไฟล์ Export สำหรับส่งงานอยู่ที่ `database/inventory_database.sql` ภายในไฟล์มีตาราง `products`, ตาราง `users` และข้อมูลสินค้าตัวอย่าง 4 รายการ โดยตั้งใจไม่ใส่บัญชีผู้ใช้หรือรหัสผ่านจริง
+
+ใน phpMyAdmin ให้เลือกฐานข้อมูลของแอป จากนั้นเลือก **Import** และเลือกไฟล์ดังกล่าว เมื่อ Import เสร็จแล้วจึงสร้างบัญชีสำหรับทดสอบโดยเก็บรหัสผ่านเป็น bcrypt hash เท่านั้น
+
+## User Manual
+
+คู่มือ A4 ภาษาไทยครอบคลุม Installation Guide, Application Navigation และคำอธิบายรายหน้าพร้อมภาพหน้าจอ อยู่ที่ [docs/User_Manual_Inventory_6730202581.pdf](docs/User_Manual_Inventory_6730202581.pdf)
 
 ## Deploy Backend บน Local Cloud
 
