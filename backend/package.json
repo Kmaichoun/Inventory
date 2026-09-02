@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js"
+    "check": "node --check server.js && node --check scripts/create-user.js",
+    "user:create": "node scripts/create-user.js"
   },
   "keywords": [],
   "author": "",

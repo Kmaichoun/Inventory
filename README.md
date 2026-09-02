@@ -63,10 +63,13 @@ Inventory/
 ├── assets/                  รูปภาพและทรัพยากรของแอป
 ├── backend/
 │   ├── server.js            Express API, Login, Search และ CRUD
+│   ├── scripts/
+│   │   └── create-user.js   สร้างบัญชีและบันทึกรหัสผ่านแบบ bcrypt hash
 │   ├── .env.example         ตัวอย่าง Environment Variables
 │   └── package.json         Backend dependencies
 ├── database/
-│   └── inventory_database.sql  ไฟล์ Export โครงสร้างฐานข้อมูลและสินค้าตัวอย่าง
+│   ├── inventory_database.sql  ไฟล์ Export โครงสร้างฐานข้อมูลและสินค้าตัวอย่าง
+│   └── create_users_table.sql  เพิ่มตาราง Login โดยไม่กระทบ products เดิม
 ├── docs/
 │   └── User_Manual_Inventory_6730202581.pdf  คู่มือการติดตั้งและใช้งาน
 ├── src/
@@ -180,6 +183,22 @@ Authorization: Bearer YOUR_JWT_TOKEN
 ไฟล์ Export สำหรับส่งงานอยู่ที่ `database/inventory_database.sql` ภายในไฟล์มีตาราง `products`, ตาราง `users` และข้อมูลสินค้าตัวอย่าง 4 รายการ โดยตั้งใจไม่ใส่บัญชีผู้ใช้หรือรหัสผ่านจริง
 
 ใน phpMyAdmin ให้เลือกฐานข้อมูลของแอป จากนั้นเลือก **Import** และเลือกไฟล์ดังกล่าว เมื่อ Import เสร็จแล้วจึงสร้างบัญชีสำหรับทดสอบโดยเก็บรหัสผ่านเป็น bcrypt hash เท่านั้น
+
+ถ้าฐานข้อมูลมีตาราง `products` อยู่แล้ว ให้ Import เฉพาะ `database/create_users_table.sql` เพื่อเพิ่มตาราง Login โดยไม่ลบหรือแก้ไขสินค้าเดิม
+
+## สร้างบัญชี Login อย่างปลอดภัย
+
+อัปโหลดโฟลเดอร์ `backend/scripts` และ `backend/package.json` เวอร์ชันล่าสุดไปยัง `/app` จากนั้นรันใน PuTTY:
+
+```bash
+cd /app
+npm install
+npm run user:create
+```
+
+กรอก Username, Email (เว้นว่างได้), Role และ Password ตามข้อความบนหน้าจอ รหัสผ่านจะแสดงเป็น `*` และถูกแปลงเป็น bcrypt hash ก่อนบันทึกลงตาราง `users`
+
+ใช้ Role `admin` สำหรับบัญชีที่เพิ่ม แก้ไข และลบสินค้าได้ หรือใช้ `user` สำหรับบัญชีที่ดูและค้นหาสินค้าเท่านั้น ห้ามเพิ่มรหัสผ่านจริงลงในไฟล์ SQL, `.env`, README หรือ GitHub
 
 ## User Manual
 
