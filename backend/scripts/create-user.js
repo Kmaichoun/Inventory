@@ -78,6 +78,7 @@ function validateEnvironment() {
 async function createUser() {
   validateEnvironment();
 
+  const name = (await promptLine('Full name: ')).trim();
   const username = (await promptLine('Username: ')).trim();
   const emailInput = (await promptLine('Email (optional): ')).trim();
   const roleInput = (await promptLine('Role [admin/user] (default: user): '))
@@ -85,8 +86,12 @@ async function createUser() {
     .toLowerCase();
   const role = roleInput || 'user';
 
-  if (username.length < 3 || username.length > 80) {
-    throw new Error('Username must contain 3-80 characters.');
+  if (name.length < 2 || name.length > 150) {
+    throw new Error('Full name must contain 2-150 characters.');
+  }
+
+  if (username.length < 3 || username.length > 100) {
+    throw new Error('Username must contain 3-100 characters.');
   }
 
   if (!['admin', 'user'].includes(role)) {
@@ -119,11 +124,13 @@ async function createUser() {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         user_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-        username VARCHAR(80) NOT NULL,
+        name VARCHAR(150) NOT NULL,
+        username VARCHAR(100) NOT NULL,
         password VARCHAR(255) NOT NULL COMMENT 'bcrypt hash only',
-        email VARCHAR(160) DEFAULT NULL,
-        role ENUM('admin', 'user') NOT NULL DEFAULT 'user',
-        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        email VARCHAR(150) DEFAULT NULL,
+        role VARCHAR(50) NOT NULL DEFAULT 'user',
+        status VARCHAR(50) NOT NULL DEFAULT 'Active',
+        lastUpdate DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (user_id),
         UNIQUE KEY uq_users_username (username),
         UNIQUE KEY uq_users_email (email)
@@ -132,9 +139,9 @@ async function createUser() {
 
     const passwordHash = await bcrypt.hash(password, 12);
     const [result] = await pool.query(
-      `INSERT INTO users (username, password, email, role)
-       VALUES (?, ?, ?, ?)`,
-      [username, passwordHash, emailInput || null, role]
+      `INSERT INTO users (name, username, password, email, role, status)
+       VALUES (?, ?, ?, ?, ?, 'Active')`,
+      [name, username, passwordHash, emailInput || null, role]
     );
 
     console.log(`User created: ${username} (${role}), id ${result.insertId}`);

@@ -13,6 +13,8 @@ type CategorySummary = {
   products: number;
   stock: number;
   lowStock: number;
+  inventoryValue: number;
+  maxLocationCount: number;
 };
 
 export function CategoriesView({ products }: CategoriesViewProps) {
@@ -25,11 +27,15 @@ export function CategoriesView({ products }: CategoriesViewProps) {
         products: 0,
         stock: 0,
         lowStock: 0,
+        inventoryValue: 0,
+        maxLocationCount: 0,
       };
 
       current.products += 1;
       current.stock += product.stock;
       current.lowStock += product.badge_status === 'Low in stock' ? 1 : 0;
+      current.inventoryValue += product.price * product.stock;
+      current.maxLocationCount = Math.max(current.maxLocationCount, product.location_count);
       groups.set(product.category, current);
     });
 
@@ -38,6 +44,7 @@ export function CategoriesView({ products }: CategoriesViewProps) {
 
   const maxStock = Math.max(1, ...categories.map((category) => category.stock));
   const totalLowStock = categories.reduce((sum, category) => sum + category.lowStock, 0);
+  const totalStock = categories.reduce((sum, category) => sum + category.stock, 0);
 
   return (
     <ScrollView
@@ -48,9 +55,9 @@ export function CategoriesView({ products }: CategoriesViewProps) {
         <View style={styles.signalDot} />
         <Text style={styles.signalText}>Category map</Text>
       </View>
-      <Text selectable style={styles.pageTitle}>Stock by platform</Text>
+      <Text selectable style={styles.pageTitle}>Inventory by category</Text>
       <Text style={styles.pageSubtitle}>
-        Compare product coverage and find the categories that need attention.
+        Product records grouped by the category field stored in MySQL.
       </Text>
 
       <View style={styles.summaryBand}>
@@ -60,8 +67,8 @@ export function CategoriesView({ products }: CategoriesViewProps) {
         </View>
         <View style={styles.summaryDivider} />
         <View style={styles.summaryBlock}>
-          <Text selectable style={styles.summaryValue}>{products.length}</Text>
-          <Text style={styles.summaryLabel}>Products</Text>
+          <Text selectable style={styles.summaryValue}>{totalStock}</Text>
+          <Text style={styles.summaryLabel}>Stock units</Text>
         </View>
         <View style={styles.summaryDivider} />
         <View style={styles.summaryBlock}>
@@ -82,7 +89,9 @@ export function CategoriesView({ products }: CategoriesViewProps) {
                 <View>
                   <Text selectable style={styles.categoryName}>{category.name}</Text>
                   <Text style={styles.categoryMeta}>
-                    {category.products} {category.products === 1 ? 'product' : 'products'}
+                    {category.products} {category.products === 1 ? 'product' : 'products'} · up to{' '}
+                    {category.maxLocationCount}{' '}
+                    {category.maxLocationCount === 1 ? 'store' : 'stores'}
                   </Text>
                 </View>
                 <View style={styles.categoryCount}>
@@ -95,15 +104,20 @@ export function CategoriesView({ products }: CategoriesViewProps) {
                 <View style={[styles.barFill, { width }]} />
               </View>
 
-              <Text
-                style={[
-                  styles.categoryStatus,
-                  category.lowStock > 0 && styles.categoryStatusWarning,
-                ]}>
-                {category.lowStock > 0
-                  ? `${category.lowStock} product needs attention`
-                  : 'All products active'}
-              </Text>
+              <View style={styles.categoryFooter}>
+                <Text
+                  style={[
+                    styles.categoryStatus,
+                    category.lowStock > 0 && styles.categoryStatusWarning,
+                  ]}>
+                  {category.lowStock > 0
+                    ? `${category.lowStock} ${category.lowStock === 1 ? 'product needs' : 'products need'} attention`
+                    : 'All products active'}
+                </Text>
+                <Text selectable style={styles.categoryValue}>
+                  ฿{category.inventoryValue.toLocaleString('en-US')}
+                </Text>
+              </View>
             </View>
           );
         })}
@@ -235,5 +249,17 @@ const styles = StyleSheet.create({
   },
   categoryStatusWarning: {
     color: Palette.warning,
+  },
+  categoryFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+  },
+  categoryValue: {
+    color: Palette.textMuted,
+    fontSize: 10,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
 });

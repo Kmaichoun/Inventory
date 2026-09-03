@@ -17,7 +17,7 @@ export default function InventoryRoute() {
   }
 
   if (!auth.session) {
-    return <LoginScreen onLogin={auth.login} />;
+    return <LoginScreen onLogin={auth.login} onRegister={auth.register} />;
   }
 
   return <InventoryScreen session={auth.session} onLogout={auth.logout} />;

@@ -59,6 +59,64 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
+app.post('/api/register', async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  if (name.length < 2 || name.length > 150) {
+    return res.status(400).json({ error: 'Full name must be 2 to 150 characters' });
+  }
+
+  if (username.length < 3 || username.length > 100) {
+    return res.status(400).json({ error: 'Username must be 3 to 100 characters' });
+  }
+
+  if (!/^[A-Za-z0-9._-]+$/.test(username)) {
+    return res.status(400).json({
+      error: 'Username can contain only letters, numbers, dots, underscores and hyphens',
+    });
+  }
+
+  if (email && (email.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    return res.status(400).json({ error: 'Enter a valid email address' });
+  }
+
+  if (password.length < 8 || password.length > 128) {
+    return res.status(400).json({ error: 'Password must be 8 to 128 characters' });
+  }
+
+  try {
+    const passwordHash = await bcrypt.hash(password, 12);
+    const [result] = await pool.query(
+      `INSERT INTO users (name, username, password, email, role, status)
+       VALUES (?, ?, ?, ?, 'user', 'Active')`,
+      [name, username, passwordHash, email || null]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: 'Account created. Sign in to continue.',
+      user: {
+        id: String(result.insertId),
+        name,
+        username,
+        email: email || null,
+        role: 'user',
+      },
+    });
+  } catch (error) {
+    console.error('Registration error:', error.message);
+
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'Username or email already exists' });
+    }
+
+    return res.status(500).json({ error: 'Unable to create account' });
+  }
+});
+
 app.post('/api/login', async (req, res) => {
   const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -73,9 +131,9 @@ app.post('/api/login', async (req, res) => {
 
   try {
     const [rows] = await pool.query(
-      `SELECT user_id, username, password, email, role
+      `SELECT user_id, name, username, password, email, role, status, lastUpdate
        FROM users
-       WHERE username = ?
+       WHERE username = ? AND status = 'Active'
        LIMIT 1`,
       [username]
     );
@@ -105,6 +163,7 @@ app.post('/api/login', async (req, res) => {
       token,
       user: {
         id: String(user.user_id),
+        name: user.name,
         username: user.username,
         email: user.email ?? null,
         role,

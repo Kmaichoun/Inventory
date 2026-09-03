@@ -31,7 +31,13 @@ export function TopNavigation({
   const visibleMenuItems = canManageProducts
     ? menuItems
     : menuItems.filter((item) => item.key !== 'add');
-  const initials = user.username.slice(0, 2).toUpperCase();
+  const displayName = user.name?.trim() || user.username;
+  const initials = displayName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <View style={styles.wrapper}>
@@ -53,7 +59,7 @@ export function TopNavigation({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Sign out ${user.username}`}
+          accessibilityLabel={`Sign out ${displayName}`}
           onPress={onLogout}
           style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
           <Text style={styles.avatarText}>{initials}</Text>
@@ -63,7 +69,8 @@ export function TopNavigation({
       {menuOpen && (
         <View style={styles.menuPanel} accessibilityRole="menu">
           <Text style={styles.menuHeading}>Jump to</Text>
-          <Text selectable style={styles.userRole}>{user.username} · {user.role}</Text>
+          <Text selectable style={styles.userName}>{displayName}</Text>
+          <Text selectable style={styles.userRole}>@{user.username} · {user.role}</Text>
           {visibleMenuItems.map((item) => (
             <Pressable
               key={item.key}
@@ -170,6 +177,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     paddingHorizontal: Spacing.md,
     paddingBottom: Spacing.sm,
+  },
+  userName: {
+    color: Palette.text,
+    fontSize: 13,
+    fontWeight: '800',
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.xs,
   },
   menuItem: {
     minHeight: 46,

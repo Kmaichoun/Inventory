@@ -3,9 +3,13 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { clearAuthSession, loadAuthSession, saveAuthSession } from '@/data/auth-storage';
 import { API_BASE_URL } from '@/data/inventory';
-import type { AuthSession } from '@/types/inventory';
+import type { AuthSession, RegistrationDraft } from '@/types/inventory';
 
 type LoginResponse = AuthSession & { error?: string };
+type RegisterResponse = {
+  error?: string;
+  message?: string;
+};
 
 export function useAuth() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -46,10 +50,28 @@ export function useAuth() {
     setSession(nextSession);
   }, []);
 
+  const register = useCallback(async (registration: RegistrationDraft) => {
+    const response = await fetch(`${API_BASE_URL}/register`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(registration),
+    });
+    const result = (await response.json().catch(() => null)) as RegisterResponse | null;
+
+    if (!response.ok) {
+      throw new Error(result?.error ?? `Registration failed with HTTP ${response.status}`);
+    }
+
+    return result?.message ?? 'Account created. Sign in to continue.';
+  }, []);
+
   const logout = useCallback(async () => {
     await clearAuthSession();
     setSession(null);
   }, []);
 
-  return { isRestoring, login, logout, session };
+  return { isRestoring, login, logout, register, session };
 }

@@ -1,14 +1,21 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Palette, Radius, Spacing } from '@/constants/theme';
-import type { Product } from '@/types/inventory';
+import type { CatalogMode, Product } from '@/types/inventory';
 
 type DashboardViewProps = {
   products: Product[];
+  catalogMode: CatalogMode;
+  lastUpdatedAt: Date | null;
   onViewProducts: () => void;
 };
 
-export function DashboardView({ products, onViewProducts }: DashboardViewProps) {
+export function DashboardView({
+  products,
+  catalogMode,
+  lastUpdatedAt,
+  onViewProducts,
+}: DashboardViewProps) {
   const totalStock = products.reduce((sum, product) => sum + product.stock, 0);
   const inventoryValue = products.reduce(
     (sum, product) => sum + product.price * product.stock,
@@ -18,19 +25,32 @@ export function DashboardView({ products, onViewProducts }: DashboardViewProps) 
     (product) => product.badge_status === 'Low in stock',
   ).length;
   const storeCount = Math.max(0, ...products.map((product) => product.location_count));
+  const refreshedTime = lastUpdatedAt?.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}>
-      <View style={styles.signalRow}>
-        <View style={styles.signalDot} />
-        <Text style={styles.signalText}>Inventory signal</Text>
+      <View style={styles.sourceRow}>
+        <View style={styles.signalRow}>
+          <View
+            style={[styles.signalDot, catalogMode === 'fallback' && styles.signalDotFallback]}
+          />
+          <Text selectable style={styles.signalText}>
+            {catalogMode === 'remote' ? 'Cloud MySQL data' : 'Local preview data'}
+          </Text>
+        </View>
+        <Text selectable style={styles.refreshedText}>
+          {catalogMode === 'remote' ? `Refreshed ${refreshedTime ?? 'now'}` : 'Offline fallback'}
+        </Text>
       </View>
-      <Text selectable style={styles.pageTitle}>Everything in range.</Text>
+      <Text selectable style={styles.pageTitle}>Inventory overview</Text>
       <Text style={styles.pageSubtitle}>
-        A focused snapshot of motherboard stock across your active stores.
+        A live summary calculated from the product records in your inventory.
       </Text>
 
       <View style={styles.healthPanel}>
@@ -41,7 +61,8 @@ export function DashboardView({ products, onViewProducts }: DashboardViewProps) 
               : `${lowStockCount} ${lowStockCount === 1 ? 'item needs' : 'items need'} attention`}
           </Text>
           <Text style={styles.healthText}>
-            {totalStock} units are available across up to {storeCount} stores.
+            {totalStock} units across {products.length} records. Maximum store coverage is{' '}
+            {storeCount}.
           </Text>
         </View>
         <View style={styles.healthBadge}>
@@ -50,19 +71,25 @@ export function DashboardView({ products, onViewProducts }: DashboardViewProps) 
       </View>
 
       <View style={styles.summaryList}>
-        <SummaryRow label="Active products" value={String(products.length)} tone="accent" />
+        <SummaryRow label="Product records" value={String(products.length)} tone="accent" />
         <SummaryRow label="Units in stock" value={totalStock.toLocaleString('en-US')} />
         <SummaryRow
-          label="Catalog value"
+          label="Inventory value"
           value={`฿${inventoryValue.toLocaleString('en-US')}`}
         />
-        <SummaryRow label="Low stock" value={String(lowStockCount)} tone="warning" />
+        <SummaryRow
+          label="Maximum store coverage"
+          value={`${storeCount} ${storeCount === 1 ? 'store' : 'stores'}`}
+        />
+        <SummaryRow label="Low-stock records" value={String(lowStockCount)} tone="warning" />
       </View>
 
       <View style={styles.actionPanel}>
         <View style={styles.actionCopy}>
           <Text style={styles.actionTitle}>Open the live catalog</Text>
-          <Text style={styles.actionText}>Search products, inspect store coverage and filter stock risk.</Text>
+          <Text style={styles.actionText}>
+            Search by name, category or SKU and inspect each database record.
+          </Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -110,16 +137,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
   },
+  sourceRow: {
+    minHeight: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+  },
   signalDot: {
     width: 8,
     height: 8,
     borderRadius: Radius.pill,
     backgroundColor: Palette.accent,
   },
+  signalDotFallback: {
+    backgroundColor: Palette.warning,
+  },
   signalText: {
     color: Palette.textMuted,
     fontSize: 12,
     fontWeight: '700',
+  },
+  refreshedText: {
+    color: Palette.textMuted,
+    fontSize: 10,
+    fontVariant: ['tabular-nums'],
   },
   pageTitle: {
     color: Palette.text,

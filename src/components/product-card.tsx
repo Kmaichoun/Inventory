@@ -20,6 +20,7 @@ export function ProductCard({
   isDeleting,
 }: ProductCardProps) {
   const lowStock = product.badge_status === 'Low in stock';
+  const updatedLabel = formatLastUpdate(product.lastUpdate);
 
   const confirmDelete = () => {
     const message = `Delete ${product.name}? This cannot be undone.`;
@@ -51,7 +52,7 @@ export function ProductCard({
 
   return (
     <View
-      accessibilityLabel={`${product.name}, ${product.stock_text}, ${product.location_text}, ${product.badge_status}`}
+      accessibilityLabel={`${product.name}, ID ${product.id}, SKU ${product.sku}, ${product.stock_text}, ${product.location_text}, ${product.badge_status}`}
       style={styles.card}>
       <View style={styles.thumbnail}>
         <Image
@@ -66,14 +67,23 @@ export function ProductCard({
       </View>
 
       <View style={styles.details}>
+        <View style={styles.identityRow}>
+          <Text selectable style={styles.identityText} numberOfLines={1}>
+            ID {product.id}
+          </Text>
+          <Text selectable style={styles.identityText} numberOfLines={1}>
+            SKU {product.sku}
+          </Text>
+        </View>
+
         <Text selectable style={styles.name} numberOfLines={2}>
           {product.name}
         </Text>
 
         <View style={styles.dataRows}>
-          <DataRow label="Stock" value={product.stock_text} />
           <DataRow label="Category" value={product.category} />
-          <DataRow label="Location" value={product.location_text} />
+          <DataRow label="Stock" value={product.stock_text} />
+          <DataRow label="Stores" value={product.location_text} />
         </View>
 
         <View style={styles.bottomRow}>
@@ -87,6 +97,10 @@ export function ProductCard({
             </View>
           </View>
         </View>
+
+        <Text selectable style={styles.updatedText} numberOfLines={1}>
+          {updatedLabel}
+        </Text>
 
         {canManage && (
           <View style={styles.manageRow}>
@@ -117,6 +131,25 @@ export function ProductCard({
   );
 }
 
+function formatLastUpdate(value?: string | null) {
+  if (!value) {
+    return 'Updated from local preview';
+  }
+
+  const date = new Date(value.includes('T') ? value : value.replace(' ', 'T'));
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Update time unavailable';
+  }
+
+  return `Updated ${date.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })}`;
+}
+
 type DataRowProps = {
   label: string;
   value: string;
@@ -133,7 +166,7 @@ function DataRow({ label, value }: DataRowProps) {
 
 const styles = StyleSheet.create({
   card: {
-    minHeight: 158,
+    minHeight: 178,
     flexDirection: 'row',
     alignItems: 'stretch',
     gap: Spacing.md,
@@ -148,7 +181,7 @@ const styles = StyleSheet.create({
   },
   thumbnail: {
     width: 96,
-    minHeight: 128,
+    minHeight: 148,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.sm,
@@ -179,6 +212,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.sm,
   },
+  identityRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  identityText: {
+    color: Palette.info,
+    fontSize: 9,
+    lineHeight: 12,
+    fontWeight: '800',
+  },
   name: {
     color: Palette.text,
     fontSize: 14,
@@ -194,7 +238,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   dataLabel: {
-    width: 54,
+    width: 52,
     color: Palette.textMuted,
     fontSize: 10,
   },
@@ -216,6 +260,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
+  },
+  updatedText: {
+    color: Palette.textMuted,
+    fontSize: 9,
+    lineHeight: 12,
   },
   cardActions: {
     flexDirection: 'row',

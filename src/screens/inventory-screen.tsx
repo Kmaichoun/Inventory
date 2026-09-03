@@ -84,12 +84,15 @@ export function InventoryScreen({ session, onLogout }: InventoryScreenProps) {
                 totalProducts={inventory.totalProducts}
                 query={inventory.query}
                 lowStockOnly={inventory.lowStockOnly}
+                sortOption={inventory.sortOption}
                 catalogError={inventory.catalogError}
                 catalogMode={inventory.catalogMode}
                 isLoading={inventory.isLoading}
                 lastUpdatedAt={inventory.lastUpdatedAt}
                 onChangeQuery={inventory.setQuery}
                 onToggleLowStock={inventory.toggleLowStock}
+                onChangeSort={inventory.setSortOption}
+                onClearFilters={inventory.clearFilters}
                 onAddProduct={inventory.startAddProduct}
                 onEditProduct={inventory.startEditProduct}
                 onDeleteProduct={inventory.deleteProduct}
@@ -101,6 +104,8 @@ export function InventoryScreen({ session, onLogout }: InventoryScreenProps) {
             {inventory.activeSection === 'home' && (
               <DashboardView
                 products={inventory.products}
+                catalogMode={inventory.catalogMode}
+                lastUpdatedAt={inventory.lastUpdatedAt}
                 onViewProducts={() => inventory.selectSection('products')}
               />
             )}

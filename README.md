@@ -159,6 +159,7 @@ Connected to MySQL
 | Method | Endpoint | สิทธิ์ | รายละเอียด |
 | --- | --- | --- | --- |
 | `GET` | `/api` | Public | ตรวจสอบว่า API ทำงานอยู่ |
+| `POST` | `/api/register` | Public | สมัครบัญชีใหม่ โดยระบบกำหนดสิทธิ์เป็น `user` |
 | `POST` | `/api/login` | Public | Login และรับ JWT |
 | `GET` | `/api/products?q=&page=1&limit=50` | Login | ดูและค้นหาสินค้า |
 | `POST` | `/api/products` | Admin | เพิ่มสินค้า |
@@ -173,7 +174,7 @@ Authorization: Bearer YOUR_JWT_TOKEN
 
 ## รูปแบบตารางที่ Backend ใช้
 
-- `users`: `user_id`, `username`, `password`, `email`, `role`
+- `users`: `user_id`, `name`, `username`, `password`, `email`, `role`, `status`, `lastUpdate`
 - `products`: `id`, `name`, `category`, `sku`, `price`, `stock`, `stock_text`, `location_count`, `location_text`, `badge_status`, `image_url`, `lastUpdate`
 
 รหัสผ่านในตาราง `users` ต้องเป็น bcrypt hash และค่า `role` ใช้ `admin` หรือ `user`
@@ -196,7 +197,7 @@ npm install
 npm run user:create
 ```
 
-กรอก Username, Email (เว้นว่างได้), Role และ Password ตามข้อความบนหน้าจอ รหัสผ่านจะแสดงเป็น `*` และถูกแปลงเป็น bcrypt hash ก่อนบันทึกลงตาราง `users`
+กรอก Full name, Username, Email (เว้นว่างได้), Role และ Password ตามข้อความบนหน้าจอ รหัสผ่านจะแสดงเป็น `*` และถูกแปลงเป็น bcrypt hash ก่อนบันทึกลงตาราง `users` บัญชีใหม่จะมีสถานะ `Active` และระบบจะอัปเดต `lastUpdate` เมื่อข้อมูลเปลี่ยน
 
 ใช้ Role `admin` สำหรับบัญชีที่เพิ่ม แก้ไข และลบสินค้าได้ หรือใช้ `user` สำหรับบัญชีที่ดูและค้นหาสินค้าเท่านั้น ห้ามเพิ่มรหัสผ่านจริงลงในไฟล์ SQL, `.env`, README หรือ GitHub
 

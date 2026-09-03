@@ -10,35 +10,117 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Palette, Radius, Spacing } from '@/constants/theme';
+import type { RegistrationDraft } from '@/types/inventory';
+
+type AuthMode = 'signin' | 'signup';
 
 type LoginScreenProps = {
   onLogin: (username: string, password: string) => Promise<void>;
+  onRegister: (registration: RegistrationDraft) => Promise<string>;
 };
 
-export function LoginScreen({ onLogin }: LoginScreenProps) {
+export function LoginScreen({ onLogin, onRegister }: LoginScreenProps) {
+  const [mode, setMode] = useState<AuthMode>('signin');
+  const [name, setName] = useState('');
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
-  const submit = async () => {
-    if (!username.trim() || !password) {
-      setError('Enter your username and password.');
+  const changeMode = (nextMode: AuthMode) => {
+    if (nextMode === mode || isSubmitting) {
       return;
     }
 
+    setMode(nextMode);
+    setPassword('');
+    setConfirmPassword('');
+    setShowPassword(false);
     setError(null);
+    setSuccess(null);
+  };
+
+  const submit = async () => {
+    const trimmedUsername = username.trim();
+
+    if (mode === 'signin') {
+      if (!trimmedUsername || !password) {
+        setError('Enter your username and password.');
+        setSuccess(null);
+        return;
+      }
+    } else {
+      if (name.trim().length < 2) {
+        setError('Full name must contain at least 2 characters.');
+        setSuccess(null);
+        return;
+      }
+
+      if (trimmedUsername.length < 3) {
+        setError('Username must contain at least 3 characters.');
+        setSuccess(null);
+        return;
+      }
+
+      if (!/^[A-Za-z0-9._-]+$/.test(trimmedUsername)) {
+        setError('Username can use only letters, numbers, dots, underscores and hyphens.');
+        setSuccess(null);
+        return;
+      }
+
+      if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setError('Enter a valid email address.');
+        setSuccess(null);
+        return;
+      }
+
+      if (password.length < 8) {
+        setError('Password must contain at least 8 characters.');
+        setSuccess(null);
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.');
+        setSuccess(null);
+        return;
+      }
+    }
+
+    setError(null);
+    setSuccess(null);
     setIsSubmitting(true);
 
     try {
-      await onLogin(username.trim(), password);
-    } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : 'Unable to sign in.');
+      if (mode === 'signin') {
+        await onLogin(trimmedUsername, password);
+      } else {
+        const message = await onRegister({
+          name: name.trim(),
+          username: trimmedUsername,
+          email: email.trim(),
+          password,
+        });
+
+        setMode('signin');
+        setPassword('');
+        setConfirmPassword('');
+        setShowPassword(false);
+        setSuccess(message);
+      }
+    } catch (submitError) {
+      const fallbackMessage = mode === 'signin' ? 'Unable to sign in.' : 'Unable to create account.';
+      setError(submitError instanceof Error ? submitError.message : fallbackMessage);
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const isSignUp = mode === 'signup';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -52,19 +134,81 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
         <View style={styles.headingGroup}>
           <Text style={styles.eyebrow}>AURUM / STOCK</Text>
-          <Text selectable style={styles.title}>Inventory access</Text>
+          <Text selectable style={styles.title}>
+            {isSignUp ? 'Create account' : 'Inventory access'}
+          </Text>
           <Text style={styles.subtitle}>
-            Sign in to search the cloud catalog. Admin accounts can add, edit and delete products.
+            {isSignUp
+              ? 'Create a standard account to search and view the cloud inventory.'
+              : 'Sign in to search the cloud catalog. Admin accounts can add, edit and delete products.'}
           </Text>
         </View>
 
         <View style={styles.formCard}>
+          <View accessibilityRole="tablist" style={styles.modeSwitch}>
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: mode === 'signin' }}
+              disabled={isSubmitting}
+              onPress={() => changeMode('signin')}
+              style={({ pressed }) => [
+                styles.modeOption,
+                mode === 'signin' && styles.modeOptionActive,
+                pressed && styles.pressed,
+              ]}>
+              <Text
+                style={[
+                  styles.modeOptionText,
+                  mode === 'signin' && styles.modeOptionTextActive,
+                ]}>
+                Sign in
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: mode === 'signup' }}
+              disabled={isSubmitting}
+              onPress={() => changeMode('signup')}
+              style={({ pressed }) => [
+                styles.modeOption,
+                mode === 'signup' && styles.modeOptionActive,
+                pressed && styles.pressed,
+              ]}>
+              <Text
+                style={[
+                  styles.modeOptionText,
+                  mode === 'signup' && styles.modeOptionTextActive,
+                ]}>
+                Sign up
+              </Text>
+            </Pressable>
+          </View>
+
+          {isSignUp && (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>Full name</Text>
+              <TextInput
+                accessibilityLabel="Full name"
+                autoCapitalize="words"
+                autoComplete="name"
+                editable={!isSubmitting}
+                value={name}
+                onChangeText={setName}
+                placeholder="Enter full name"
+                placeholderTextColor={Palette.textMuted}
+                selectionColor={Palette.accent}
+                style={styles.input}
+              />
+            </View>
+          )}
+
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>Username</Text>
             <TextInput
               accessibilityLabel="Username"
               autoCapitalize="none"
               autoComplete="username"
+              editable={!isSubmitting}
               value={username}
               onChangeText={setUsername}
               placeholder="Enter username"
@@ -74,26 +218,47 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             />
           </View>
 
+          {isSignUp && (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>Email (optional)</Text>
+              <TextInput
+                accessibilityLabel="Email"
+                autoCapitalize="none"
+                autoComplete="email"
+                editable={!isSubmitting}
+                keyboardType="email-address"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="name@example.com"
+                placeholderTextColor={Palette.textMuted}
+                selectionColor={Palette.accent}
+                style={styles.input}
+              />
+            </View>
+          )}
+
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>Password</Text>
             <View style={styles.passwordRow}>
               <TextInput
                 accessibilityLabel="Password"
                 autoCapitalize="none"
-                autoComplete="current-password"
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                editable={!isSubmitting}
                 value={password}
                 onChangeText={setPassword}
-                onSubmitEditing={() => void submit()}
-                placeholder="Enter password"
+                onSubmitEditing={isSignUp ? undefined : () => void submit()}
+                placeholder={isSignUp ? 'At least 8 characters' : 'Enter password'}
                 placeholderTextColor={Palette.textMuted}
                 selectionColor={Palette.accent}
                 secureTextEntry={!showPassword}
-                returnKeyType="go"
+                returnKeyType={isSignUp ? 'next' : 'go'}
                 style={styles.passwordInput}
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                accessibilityLabel={showPassword ? 'Hide passwords' : 'Show passwords'}
+                disabled={isSubmitting}
                 onPress={() => setShowPassword((shown) => !shown)}
                 style={({ pressed }) => [styles.showButton, pressed && styles.pressed]}>
                 <Text style={styles.showButtonText}>{showPassword ? 'Hide' : 'Show'}</Text>
@@ -101,15 +266,42 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             </View>
           </View>
 
+          {isSignUp && (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>Confirm password</Text>
+              <TextInput
+                accessibilityLabel="Confirm password"
+                autoCapitalize="none"
+                autoComplete="new-password"
+                editable={!isSubmitting}
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                onSubmitEditing={() => void submit()}
+                placeholder="Enter password again"
+                placeholderTextColor={Palette.textMuted}
+                selectionColor={Palette.accent}
+                secureTextEntry={!showPassword}
+                returnKeyType="go"
+                style={styles.input}
+              />
+            </View>
+          )}
+
           {error && (
             <Text selectable accessibilityLiveRegion="assertive" style={styles.errorText}>
               {error}
             </Text>
           )}
 
+          {success && (
+            <Text selectable accessibilityLiveRegion="polite" style={styles.successText}>
+              {success}
+            </Text>
+          )}
+
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Sign in"
+            accessibilityLabel={isSignUp ? 'Create account' : 'Sign in'}
             disabled={isSubmitting}
             onPress={() => void submit()}
             style={({ pressed }) => [
@@ -117,12 +309,22 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               isSubmitting && styles.disabled,
               pressed && styles.pressed,
             ]}>
-            <Text style={styles.loginButtonText}>{isSubmitting ? 'Signing in...' : 'Sign in'}</Text>
+            <Text style={styles.loginButtonText}>
+              {isSubmitting
+                ? isSignUp
+                  ? 'Creating account...'
+                  : 'Signing in...'
+                : isSignUp
+                  ? 'Create account'
+                  : 'Sign in'}
+            </Text>
           </Pressable>
         </View>
 
         <Text style={styles.securityNote}>
-          Password is sent only to the API and is never saved in app storage.
+          {isSignUp
+            ? 'The API hashes your password before saving it. The app never stores your password.'
+            : 'Password is sent only to the API and is never saved in app storage.'}
         </Text>
       </ScrollView>
     </SafeAreaView>
@@ -174,6 +376,23 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     backgroundColor: Palette.surface,
   },
+  modeSwitch: {
+    flexDirection: 'row',
+    gap: Spacing.xs,
+    padding: Spacing.xs,
+    borderRadius: Radius.sm,
+    backgroundColor: Palette.inkRaised,
+  },
+  modeOption: {
+    flex: 1,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.sm,
+  },
+  modeOptionActive: { backgroundColor: Palette.surfacePressed },
+  modeOptionText: { color: Palette.textMuted, fontSize: 13, fontWeight: '800' },
+  modeOptionTextActive: { color: Palette.accent },
   fieldGroup: { gap: Spacing.sm },
   label: { color: Palette.text, fontSize: 12, fontWeight: '800' },
   input: {
@@ -210,6 +429,7 @@ const styles = StyleSheet.create({
   },
   showButtonText: { color: Palette.info, fontSize: 12, fontWeight: '800' },
   errorText: { color: Palette.danger, fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  successText: { color: Palette.success, fontSize: 12, lineHeight: 18, fontWeight: '700' },
   loginButton: {
     minHeight: 52,
     alignItems: 'center',

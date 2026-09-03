@@ -7,8 +7,19 @@ import type {
   CatalogMode,
   Product,
   ProductDraft,
+  ProductSort,
   ProductStatus,
 } from '@/types/inventory';
+
+type ProductComparator = (first: Product, second: Product) => number;
+
+const byName: ProductComparator = (first, second) => first.name.localeCompare(second.name);
+const productSorters: Record<Exclude<ProductSort, 'default'>, ProductComparator> = {
+  'price-asc': (first, second) => first.price - second.price || byName(first, second),
+  'price-desc': (first, second) => second.price - first.price || byName(first, second),
+  'stock-desc': (first, second) => second.stock - first.stock || byName(first, second),
+  'stock-asc': (first, second) => first.stock - second.stock || byName(first, second),
+};
 
 function isProduct(value: unknown): value is Product {
   if (!value || typeof value !== 'object') {
@@ -30,7 +41,8 @@ function isProduct(value: unknown): value is Product {
     typeof product.location_text === 'string' &&
     typeof product.badge_status === 'string' &&
     validStatus.includes(product.badge_status as ProductStatus) &&
-    typeof product.image_url === 'string'
+    typeof product.image_url === 'string' &&
+    (product.lastUpdate == null || typeof product.lastUpdate === 'string')
   );
 }
 
@@ -62,6 +74,7 @@ export function useInventory(token: string, onUnauthorized: () => void | Promise
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [sortOption, setSortOption] = useState<ProductSort>('default');
   const [products, setProducts] = useState<Product[]>(fallbackProducts);
   const [catalogMode, setCatalogMode] = useState<CatalogMode>('fallback');
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -154,7 +167,7 @@ export function useInventory(token: string, onUnauthorized: () => void | Promise
   const filteredProducts = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
-    return products.filter((product) => {
+    const matchingProducts = products.filter((product) => {
       const matchesQuery =
         catalogMode === 'remote' ||
         normalizedQuery.length === 0 ||
@@ -165,7 +178,10 @@ export function useInventory(token: string, onUnauthorized: () => void | Promise
 
       return matchesQuery && matchesStock;
     });
-  }, [catalogMode, lowStockOnly, products, query]);
+
+    const sorter = sortOption === 'default' ? null : productSorters[sortOption];
+    return sorter ? [...matchingProducts].sort(sorter) : matchingProducts;
+  }, [catalogMode, lowStockOnly, products, query, sortOption]);
 
   const selectSection = (section: AppSection) => {
     setEditingProduct(null);
@@ -210,6 +226,7 @@ export function useInventory(token: string, onUnauthorized: () => void | Promise
       await fetchProducts(undefined, '');
       setQuery('');
       setLowStockOnly(false);
+      setSortOption('default');
       setEditingProduct(null);
       setActiveSection('products');
       setMenuOpen(false);
@@ -296,9 +313,15 @@ export function useInventory(token: string, onUnauthorized: () => void | Promise
     refreshProducts,
     selectSection,
     setQuery,
+    setSortOption,
+    sortOption,
     startAddProduct,
     startEditProduct,
     totalProducts,
+    clearFilters: () => {
+      setLowStockOnly(false);
+      setSortOption('default');
+    },
     toggleLowStock: () => setLowStockOnly((active) => !active),
     toggleMenu: () => setMenuOpen((open) => !open),
   };

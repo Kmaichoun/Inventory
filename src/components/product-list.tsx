@@ -3,19 +3,22 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { ProductCard } from '@/components/product-card';
 import { ProductHeader } from '@/components/product-header';
 import { Palette, Radius, Spacing } from '@/constants/theme';
-import type { CatalogMode, Product } from '@/types/inventory';
+import type { CatalogMode, Product, ProductSort } from '@/types/inventory';
 
 type ProductListProps = {
   products: Product[];
   totalProducts: number;
   query: string;
   lowStockOnly: boolean;
+  sortOption: ProductSort;
   catalogError: string | null;
   catalogMode: CatalogMode;
   isLoading: boolean;
   lastUpdatedAt: Date | null;
   onChangeQuery: (value: string) => void;
   onToggleLowStock: () => void;
+  onChangeSort: (value: ProductSort) => void;
+  onClearFilters: () => void;
   onAddProduct: () => void;
   onEditProduct: (product: Product) => void;
   onDeleteProduct: (product: Product) => Promise<void>;
@@ -29,12 +32,15 @@ export function ProductList({
   totalProducts,
   query,
   lowStockOnly,
+  sortOption,
   catalogError,
   catalogMode,
   isLoading,
   lastUpdatedAt,
   onChangeQuery,
   onToggleLowStock,
+  onChangeSort,
+  onClearFilters,
   onAddProduct,
   onEditProduct,
   onDeleteProduct,
@@ -70,12 +76,15 @@ export function ProductList({
           shownProducts={showInitialSkeleton ? totalProducts : products.length}
           query={query}
           lowStockOnly={lowStockOnly}
+          sortOption={sortOption}
           catalogError={catalogError}
           catalogMode={catalogMode}
           isLoading={isLoading}
           lastUpdatedAt={lastUpdatedAt}
           onChangeQuery={onChangeQuery}
           onToggleLowStock={onToggleLowStock}
+          onChangeSort={onChangeSort}
+          onClearFilters={onClearFilters}
           onAddProduct={onAddProduct}
           canManageProducts={canManageProducts}
           onRefresh={onRefresh}
@@ -98,7 +107,7 @@ export function ProductList({
         ) : (
           <View style={styles.emptyState}>
             <Text style={styles.emptyTitle}>No matching mainboards</Text>
-            <Text style={styles.emptyText}>Try another search or turn off the low-stock filter.</Text>
+            <Text style={styles.emptyText}>Try another search or reset the active filters.</Text>
           </View>
         )
       }
